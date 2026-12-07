@@ -49,6 +49,7 @@ h1,h2,h3,p{margin:0}
 .card-h h3{font-size:16.5px;font-weight:900;letter-spacing:-.03em}
 .pill{font-size:11px;font-weight:800;color:var(--ink2);background:#F2F4F6;border-radius:9px;padding:4px 8px;white-space:nowrap}
 .pill.blue{color:var(--blue-d);background:var(--blue-s)}
+.eg{font-style:normal;font-size:10.5px;font-weight:800;color:#A65B00;background:var(--amber-s);padding:3px 7px;border-radius:7px}
 .sub{font-size:12.5px;line-height:1.5;color:var(--ink2);margin-top:4px}
 .note{font-size:12px;line-height:1.55;color:var(--ink2);margin-top:12px;background:#F7F9FB;border-radius:12px;padding:11px 12px}
 .fine{font-size:11px;line-height:1.55;color:var(--ink3);margin-top:14px}
@@ -64,8 +65,7 @@ h1,h2,h3,p{margin:0}
 .inpbox:focus-within{background:#fff;border-color:var(--blue);box-shadow:0 0 0 3px rgba(49,130,246,.12)}
 .inpbox input{border:0;background:transparent;font-family:inherit;font-size:21px;font-weight:900;letter-spacing:-.03em;width:100%;outline:none;color:var(--ink);padding:0;min-width:0;text-align:left}
 .inpbox .unit{font-size:13px;font-weight:800;color:var(--ink3);margin-left:8px;white-space:nowrap}
-.help{display:block;font-size:11px;line-height:1.45;color:var(--ink3);margin-top:6px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.help{display:block;font-size:11px;line-height:1.45;color:var(--ink3);margin-top:6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
 /* metrics */
 .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -479,7 +479,7 @@ function viewHome(){
         </label>
 
         <label class="field">
-          <span class="lb">오늘 닥레 현재가</span>
+          <span class="lb">오늘 닥레 현재가 <em class="eg" id="priceEg">예시</em></span>
           <div class="inpbox"><input id="price" inputmode="numeric" autocomplete="off" value="${esc(fmtIn(S.money.price))}" aria-label="닥레 현재가 원"><span class="unit">원</span></div>
           <span class="help">나무 앱에서 <b>KODEX 코스닥150레버리지</b> 가격을 확인하세요.</span>
         </label>
@@ -536,6 +536,8 @@ function refreshHome(){
   document.getElementById('halfNote').innerHTML = m.invest > 0
     ? `닥레는 2배 상품이라, <b>${man(m.budget)} 원</b>을 넣어도 체감은 <b>${man(m.invest)} 원</b> 투자예요. 사다리를 다 채우는 최악의 경우를 대비해 절반은 꼭 현금으로 남겨요.`
     : '투자금을 넣으면 절반씩 나눠서 보여드려요.';
+  const eg = document.getElementById('priceEg');
+  if (eg) eg.style.display = num(S.money.price) === 4000 ? '' : 'none';
 
   const cw = document.getElementById('cashWarn');
   if (m.cash >= 50){
