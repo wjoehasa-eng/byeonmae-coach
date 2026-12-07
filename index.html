@@ -1048,6 +1048,14 @@ const SIM1 = [
 ];
 const sim1 = { i: 0, playing: false, timer: null };
 
+/* 현금은 내림 표기 — 실제보다 많아 보이지 않게 */
+function simMan(v){
+  const a = Math.abs(v);
+  if (a >= 1e8) return (Math.floor(v / 1e7) / 10).toString().replace(/\.0$/, '') + '억';
+  if (a >= 1e4) return nf.format(Math.floor(v / 1e4)) + '만';
+  return won(v);
+}
+
 function sim1ChartSVG(step){
   const W = 600, H = 252, L = 64, R = 26, T = 30, B = 36;
   const hi = 4020, lo = 3870;
@@ -1126,7 +1134,7 @@ function sim1Render(){
     if (!el) return;
     if (el.textContent !== text){ el.textContent = text; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   };
-  setPop(document.getElementById('sim1Cash'), man(d.cash));
+  setPop(document.getElementById('sim1Cash'), simMan(d.cash));
   setPop(document.getElementById('sim1Qty'), won(d.qty));
   setPop(document.getElementById('sim1Earn'), (d.earn > 0 ? '+' : '') + won(d.earn));
   document.getElementById('sim1CashS').textContent = won(d.cash) + '원';
