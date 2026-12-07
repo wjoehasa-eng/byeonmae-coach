@@ -1,7 +1,7 @@
 {
   "name": "변매 코치",
   "short_name": "변매 코치",
-  "description": "대구토박이의 변매 규칙을 정리하고 내 비중·밴드·음의 복리·리밸런싱을 계산하는 개인 도구",
+  "description": "오늘 걸 자동주문 가격과 수량을 바로 알려주는 초보용 변매 계산기 (NH 나무 시세포착 주문)",
   "lang": "ko",
   "start_url": "./index.html",
   "scope": "./",

@@ -2,1323 +2,1142 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>변매 코치</title>
-<meta name="description" content="대구토박이의 변매(변동성 매매) 규칙을 원문 근거로 정리하고, 내 비중·밴드·음의 복리·리밸런싱을 계산하는 개인용 도구.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>변매 코치 · 오늘 걸 주문</title>
+<meta name="description" content="닥레(코스닥150 2배)를 정해진 간격으로 사고파는 변매 계산기. 오늘 걸 자동주문 가격과 수량을 바로 알려줍니다.">
 <meta name="theme-color" content="#F2F4F6">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="변매 코치">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preload" as="font" type="font/woff2" crossorigin
-      href="https://cdn.jsdelivr.net/gh/sun-typeface/SUITE@2/fonts/static/woff2/SUITE-Medium.woff2">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sunn-us/SUITE/fonts/static/woff2/SUITE.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sunn-us/SUITE/fonts/variable/woff2/SUITE-Variable.css">
 <style>
-  @font-face{font-family:'SUITE';font-style:normal;font-weight:400 900;font-display:swap;
-    src:url(https://cdn.jsdelivr.net/gh/sun-typeface/SUITE@2/fonts/static/woff2/SUITE-Medium.woff2) format('woff2')}
+:root{
+  --bg:#F2F4F6; --card:#fff; --ink:#191F28; --ink2:#5F6B7A; --ink3:#9AA3AE;
+  --line:#EDF0F3; --line2:#E3E7EB;
+  --blue:#3182F6; --blue-d:#1B64DA; --blue-s:#E8F3FF; --blue-b:#CFE3FF;
+  --red:#F04452; --red-d:#D42B3A; --red-s:#FFF0F1; --red-b:#FFD9DC;
+  --green:#00A94F; --green-s:#E8F8EF; --green-b:#C9EEDB;
+  --amber:#FF8A00; --amber-s:#FFF4E5;
+  --r:22px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:'SUITE Variable','SUITE',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  -webkit-font-smoothing:antialiased;word-break:keep-all;
+  padding-bottom:96px;
+}
+button{font-family:inherit}
+h1,h2,h3,p{margin:0}
+.top{
+  position:sticky;top:0;z-index:20;max-width:1080px;margin:0 auto;
+  padding:16px 20px 8px;display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(to bottom,rgba(242,244,246,.97),rgba(242,244,246,.86) 70%,rgba(242,244,246,0));
+  backdrop-filter:blur(10px);
+}
+.brand{font-size:18px;font-weight:900;letter-spacing:-.03em;display:flex;align-items:center;gap:7px}
+.brand .chip{font-size:10.5px;font-weight:800;color:var(--blue-d);background:var(--blue-s);padding:3px 7px;border-radius:8px;letter-spacing:0}
+.today{font-size:12px;font-weight:700;color:var(--ink3)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.page{display:flex;flex-direction:column;gap:12px;padding-top:4px}
 
-  :root{
-    --bg:#F2F4F6; --card:#FFFFFF; --ink:#191F28; --ink2:#4E5968; --sub:#8B95A1; --sub2:#B0B8C1;
-    --line:#E5E8EB; --line2:#EFF1F3; --fill:#F7F8FA;
-    --blue:#3182F6; --blue-deep:#1B64DA; --blue-bg:#E8F0FE;
-    --green:#00B887; --green-bg:#E6F8F3;
-    --amber:#F59E0B; --amber-bg:#FFF7E6;
-    --red:#F04452; --red-bg:#FDECEE;
-    --purple:#7C5CFC; --purple-bg:#F0ECFE;
-    --r:22px; --r2:16px; --r3:12px;
-    --sh:0 1px 2px rgba(23,31,40,.03), 0 6px 20px rgba(23,31,40,.05);
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
-    font-family:'SUITE',-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
-    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;letter-spacing:-.01em}
-  body{overflow-x:hidden}
-  body.lock{overflow:hidden}
-  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-  input,select,textarea{font:inherit;color:inherit}
-  h1,h2,h3,h4,p{margin:0}
-  .num{font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+/* cards */
+.card{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:0 1px 2px rgba(20,30,50,.035);}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.card-h h3{font-size:16.5px;font-weight:900;letter-spacing:-.03em}
+.pill{font-size:11px;font-weight:800;color:var(--ink2);background:#F2F4F6;border-radius:9px;padding:4px 8px;white-space:nowrap}
+.pill.blue{color:var(--blue-d);background:var(--blue-s)}
+.sub{font-size:12.5px;line-height:1.5;color:var(--ink2);margin-top:4px}
+.note{font-size:12px;line-height:1.55;color:var(--ink2);margin-top:12px;background:#F7F9FB;border-radius:12px;padding:11px 12px}
+.fine{font-size:11px;line-height:1.55;color:var(--ink3);margin-top:14px}
+.hero{background:linear-gradient(160deg,#E4F0FF 0%,#F3F8FF 62%,#FFFFFF 100%);border:1px solid #DBEAFF}
+.hero-tag{display:inline-block;font-size:11.5px;font-weight:800;color:var(--blue-d);background:#fff;border-radius:9px;padding:4px 9px;margin-bottom:10px}
+.hero h2{font-size:21px;line-height:1.38;font-weight:900;letter-spacing:-.035em}
+.hero p{font-size:12.5px;line-height:1.55;color:var(--ink2);margin-top:8px}
 
-  .app{min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  .top{position:sticky;top:0;z-index:20;
-    background:rgba(242,244,246,.92);backdrop-filter:saturate(180%) blur(14px);
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
-    padding:calc(14px + env(safe-area-inset-top)) 20px 10px;
-    max-width:680px;margin:0 auto}
-  .brand h1{font-size:21px;font-weight:800;line-height:1.15;letter-spacing:-.035em}
-  .brand .sub{margin-top:3px;font-size:12px;font-weight:600;color:var(--sub)}
-  .chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;
-    background:#fff;border:1px solid var(--line);font-size:11.5px;font-weight:800;color:var(--ink2);white-space:nowrap}
-  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--sub2)}
-  .chip.on .dot{background:var(--green)}
-  .chip.warn .dot{background:var(--amber)}
-  .chip.bad .dot{background:var(--red)}
+/* fields */
+.field{display:block;margin-top:16px}
+.lb{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:var(--ink2);margin-bottom:7px;letter-spacing:-.01em}
+.inpbox{display:flex;align-items:center;background:#F2F4F6;border:1.5px solid transparent;border-radius:15px;padding:0 14px;height:56px;transition:.15s}
+.inpbox:focus-within{background:#fff;border-color:var(--blue);box-shadow:0 0 0 3px rgba(49,130,246,.12)}
+.inpbox input{border:0;background:transparent;font-family:inherit;font-size:21px;font-weight:900;letter-spacing:-.03em;width:100%;outline:none;color:var(--ink);padding:0;min-width:0;text-align:left}
+.inpbox .unit{font-size:13px;font-weight:800;color:var(--ink3);margin-left:8px;white-space:nowrap}
+.help{display:block;font-size:11px;line-height:1.45;color:var(--ink3);margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-  main{max-width:680px;margin:0 auto;padding:6px 20px 20px}
-  .sec{margin-top:18px}
-  .sec:first-child{margin-top:6px}
-  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
-  .sec-h h2{font-size:15px;font-weight:800;letter-spacing:-.02em}
-  .sec-h .more{font-size:12px;font-weight:700;color:var(--blue)}
+/* metrics */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.metric{background:#F5F7F9;border-radius:16px;padding:14px 15px}
+.metric .k{font-size:11.5px;font-weight:800;color:var(--ink2);letter-spacing:-.01em}
+.metric .v{font-size:22px;font-weight:900;letter-spacing:-.04em;margin-top:5px;white-space:nowrap}
+.metric.blue{background:var(--blue-s)}
+.metric.blue .v{color:var(--blue-d)}
+.metric.red{background:var(--red-s)}
+.metric.red .v{color:var(--red-d)}
 
-  .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px}
-  .card + .card{margin-top:10px}
-  .card.tight{padding:16px}
-  .card.flat{box-shadow:none;border:1px solid var(--line)}
+/* warning / ok */
+.warnbox{margin-top:12px;border-radius:14px;padding:12px 13px;font-size:12.5px;line-height:1.5;font-weight:700}
+.warnbox.ok{background:var(--green-s);color:#087A3C}
+.warnbox.bad{background:var(--red-s);color:var(--red-d)}
+.warnbox.mid{background:var(--amber-s);color:#A65B00}
 
-  .row{display:flex;align-items:center;gap:10px}
-  .between{justify-content:space-between}
-  .grow{flex:1;min-width:0}
-  .muted{color:var(--sub)}
-  .small{font-size:12px}
-  .tiny{font-size:11px;line-height:1.5}
+/* order tiles */
+.orders{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.ord{border:1.5px solid transparent;border-radius:18px;padding:15px 14px;text-align:left;font-family:inherit;cursor:pointer;transition:transform .08s}
+.ord:active{transform:scale(.985)}
+.ord .tag{font-size:11.5px;font-weight:900;letter-spacing:0}
+.ord .p{font-size:19px;font-weight:900;letter-spacing:-.04em;margin-top:6px;white-space:nowrap}
+.ord .q{font-size:11.5px;font-weight:700;color:var(--ink2);margin-top:4px;line-height:1.35}
+.ord.buy{background:var(--red-s);border-color:var(--red-b)}
+.ord.buy .tag,.ord.buy .p{color:var(--red-d)}
+.ord.sell{background:var(--blue-s);border-color:var(--blue-b)}
+.ord.sell .tag,.ord.sell .p{color:var(--blue-d)}
 
-  .kpi{font-size:30px;font-weight:800;letter-spacing:-.04em;line-height:1.1}
-  .kpi.sm{font-size:22px}
-  .unit{font-size:14px;font-weight:700;color:var(--sub);margin-left:2px}
+/* buttons */
+.btn{border:0;border-radius:15px;font-family:inherit;font-size:15px;font-weight:900;padding:15px 16px;cursor:pointer;letter-spacing:-.02em}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(49,130,246,.24)}
+.btn.primary:active{background:var(--blue-d)}
+.btn.ghost{background:#F2F4F6;color:var(--ink)}
+.btn.line{background:#fff;border:1.5px solid var(--line2);color:var(--ink)}
+.btn.danger{background:var(--red-s);color:var(--red-d)}
+.btn.block{display:block;width:100%;margin-top:14px}
+.btn.sm{padding:10px 13px;font-size:13px;border-radius:12px}
 
-  .pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
-    font-size:11px;font-weight:800;background:var(--fill);color:var(--ink2)}
-  .pill.g{background:var(--green-bg);color:#00926C}
-  .pill.a{background:var(--amber-bg);color:#B26B00}
-  .pill.r{background:var(--red-bg);color:#D62C3B}
-  .pill.b{background:var(--blue-bg);color:var(--blue-deep)}
-  .pill.p{background:var(--purple-bg);color:#5B3FD6}
+/* checklist */
+.chk{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:none;border:0;border-bottom:1px solid var(--line);font-family:inherit;text-align:left;cursor:pointer}
+.chk:last-of-type{border-bottom:0}
+.chk .cir{width:27px;height:27px;flex:0 0 27px;border-radius:50%;border:2px solid #D5DBE1;display:grid;place-items:center;color:transparent;font-size:14px;font-weight:900;transition:.15s}
+.chk .t{display:block;font-size:14.5px;font-weight:800;letter-spacing:-.02em}
+.chk .d{display:block;font-size:11.5px;color:var(--ink3);margin-top:2px;font-weight:600}
+.chk.on .cir{background:var(--blue);border-color:var(--blue);color:#fff}
+.chk.on .t{color:var(--ink3);text-decoration:line-through}
+.chk.on .d{text-decoration:none}
+.count{font-size:12.5px;font-weight:900;color:var(--blue-d)}
 
-  /* 비중 막대 */
-  .bar{height:12px;border-radius:99px;background:var(--line2);overflow:hidden;display:flex;position:relative}
-  .bar:after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:#191F28;opacity:.18}
-  .bar i{display:block;height:100%;transition:width .3s}
-  .bar .b1{background:var(--blue)}
-  .bar .b2{background:var(--purple)}
-  .bar .b3{background:var(--green)}
-  .bar .b4{background:var(--sub2)}
-  .legend{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:10px}
-  .legend span{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--ink2)}
-  .legend i{width:8px;height:8px;border-radius:3px;display:block}
+/* segmented + stepper */
+.seg{display:flex;gap:5px;background:#F2F4F6;padding:4px;border-radius:14px;margin-top:8px}
+.seg button{flex:1;border:0;background:none;font-family:inherit;font-size:13px;font-weight:800;color:var(--ink2);padding:10px 0;border-radius:11px;cursor:pointer;letter-spacing:-.01em}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.09)}
+.stepper{display:flex;align-items:center;gap:6px;height:56px;background:#F2F4F6;border-radius:15px;padding:0 8px;justify-content:space-between}
+.stepper button{width:38px;height:38px;border-radius:11px;border:0;background:#fff;color:var(--ink);font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.stepper .val{font-size:19px;font-weight:900;letter-spacing:-.02em}
+.stepper .val i{font-style:normal;font-size:12px;color:var(--ink3);font-weight:800;margin-left:3px}
 
-  /* 입력 */
-  .field{display:block;margin-top:12px}
-  .field:first-child{margin-top:0}
-  .field .lb{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:6px}
-  .field .lb em{font-style:normal;color:var(--sub);font-weight:600}
-  .inp{width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--fill);
-    padding:0 14px;font-size:16px;font-weight:700;letter-spacing:-.02em;outline:none}
-  .inp:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(49,130,246,.12)}
-  .inp::placeholder{color:var(--sub2);font-weight:600}
-  .inp.num{text-align:right;font-variant-numeric:tabular-nums}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+/* ladder table */
+.lt{margin-top:12px}
+.lt-head,.lt-row{display:grid;grid-template-columns:1.08fr 1fr 1.08fr .92fr;gap:4px;align-items:center}
+.lt-head{padding:0 8px 8px;border-bottom:1px solid var(--line2)}
+.lt-head span{font-size:10px;font-weight:800;color:var(--ink3);text-align:right;letter-spacing:-.02em;line-height:1.3}
+.lt-head span:first-child{text-align:left}
+.lt-row{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;font-family:inherit;padding:11px 8px;text-align:right;cursor:pointer;border-radius:10px}
+.lt-row:active{background:#F5F8FB}
+.lt-row:last-child{border-bottom:0}
+.lt-row b{display:block;font-size:14px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+.lt-row i{display:block;font-size:10px;font-style:normal;color:var(--ink3);font-weight:700;margin-top:1px}
+.lt-row .c1{text-align:left}
+.lt-row .c2 b{color:var(--ink)}
+.lt-row .c3 b{color:var(--blue-d)}
+.lt-row .c4 b{color:var(--green)}
+.lt-row .c4{background:var(--green-s);border-radius:10px;padding:6px 4px;margin-right:-4px}
+.lt-row .c1{padding-left:0}
+.lt-empty{text-align:center;color:var(--ink3);font-size:13px;font-weight:700;padding:28px 10px}
+.ladder-hint{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink2);font-weight:700;background:#F7F9FB;border-radius:11px;padding:9px 11px;margin-top:10px}
+.ladder-hint b{color:var(--blue-d)}
 
-  .seg{display:flex;gap:4px;background:var(--line2);border-radius:14px;padding:4px}
-  .seg button{flex:1;height:38px;border-radius:11px;font-size:12.5px;font-weight:800;color:var(--sub)}
-  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(23,31,40,.08)}
+/* guide */
+.g-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.g-head h3{font-size:16.5px;font-weight:900;letter-spacing:-.03em}
+.g-card{background:#fff;border-radius:var(--r);padding:20px}
+.story{display:flex;gap:13px;align-items:flex-start;background:#F7F9FB;border-radius:16px;padding:15px;margin-top:12px}
+.story .emo{font-size:26px;line-height:1;flex:0 0 auto}
+.story p{font-size:13.5px;line-height:1.6;color:var(--ink)}
+.story b{color:var(--blue-d)}
+.dots{margin:0;padding:0;list-style:none;margin-top:12px}
+.dots li{position:relative;padding:7px 0 7px 18px;font-size:13.5px;line-height:1.5;color:var(--ink);font-weight:650}
+.dots li::before{content:'';position:absolute;left:3px;top:15px;width:5px;height:5px;border-radius:50%;background:var(--blue)}
+.cmp{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+.cmp th{font-size:11px;color:var(--ink3);font-weight:800;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line2)}
+.cmp th:first-child{text-align:left}
+.cmp td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;font-weight:800}
+.cmp td:first-child{text-align:left;color:var(--ink2);font-weight:700}
+.cmp tr:last-child td{border-bottom:0}
+.cmp .down{color:var(--red-d)}
+.steps{list-style:none;margin:10px 0 0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 13px 34px;font-size:13.5px;line-height:1.5;color:var(--ink);font-weight:600}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:23px;height:23px;border-radius:8px;background:var(--blue-s);color:var(--blue-d);font-size:11.5px;font-weight:900;display:grid;place-items:center}
+.steps li:last-child{padding-bottom:0}
+.steps b{font-weight:900}
+.steps .val{color:var(--blue-d);font-weight:900}
+.blocktitle{display:flex;align-items:center;gap:8px;margin-top:18px;font-size:14px;font-weight:900;letter-spacing:-.02em}
+.blocktitle .n{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11.5px;background:var(--red);color:#fff}
+.blocktitle.sell .n{background:var(--blue)}
+.tips{margin:10px 0 0;padding:0;list-style:none}
+.tips li{position:relative;padding:9px 0 9px 22px;font-size:12.5px;line-height:1.5;color:var(--ink2);font-weight:600;border-bottom:1px dashed var(--line)}
+.tips li:last-child{border-bottom:0}
+.tips li::before{content:'!';position:absolute;left:2px;top:10px;width:15px;height:15px;border-radius:50%;background:var(--amber-s);color:#A65B00;font-size:10px;font-weight:900;display:grid;place-items:center}
+.safe{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.safe:last-child{border-bottom:0}
+.safe .no{width:26px;height:26px;flex:0 0 26px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:900}
+.safe h4{margin:0;font-size:14px;font-weight:900;letter-spacing:-.02em}
+.safe p{margin:3px 0 0;font-size:12px;line-height:1.5;color:var(--ink2)}
+.src{font-size:11.5px;color:var(--ink3);line-height:1.6}
+.src a{color:var(--blue-d);font-weight:800;text-decoration:none}
 
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 18px;
-    border-radius:14px;background:var(--blue);color:#fff;font-size:15px;font-weight:800;letter-spacing:-.02em}
-  .btn:active{transform:translateY(1px)}
-  .btn.ghost{background:#fff;color:var(--ink2);border:1px solid var(--line)}
-  .btn.soft{background:var(--blue-bg);color:var(--blue-deep)}
-  .btn.danger{background:var(--red-bg);color:#D62C3B}
-  .btn.sm{height:38px;padding:0 13px;border-radius:11px;font-size:12.5px}
-  .btn.block{width:100%}
+/* journal */
+.jform{margin-top:12px}
+.jitem{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}
+.jitem:last-child{border-bottom:0}
+.jtag{font-size:11px;font-weight:900;padding:4px 8px;border-radius:8px;background:#F2F4F6;color:var(--ink2);white-space:nowrap}
+.jtag.buy{background:var(--red-s);color:var(--red-d)}
+.jtag.sell{background:var(--blue-s);color:var(--blue-d)}
+.jtag.trim{background:var(--green-s);color:#087A3C}
+.jmain{flex:1;min-width:0}
+.jmain .t{font-size:13.5px;font-weight:900;letter-spacing:-.02em}
+.jmain .s{font-size:11px;color:var(--ink3);margin-top:2px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jmoney{font-size:13px;font-weight:900;text-align:right;white-space:nowrap}
+.jmoney small{display:block;font-size:10.5px;color:var(--ink3);font-weight:700;margin-top:2px}
+.jdel{border:0;background:none;color:var(--ink3);font-size:16px;padding:6px;cursor:pointer}
+.empty{text-align:center;padding:26px 12px;color:var(--ink3);font-size:13px;line-height:1.6;font-weight:600}
 
-  /* 결과 */
-  .res{background:var(--blue-bg);border-radius:var(--r2);padding:14px}
-  .res.warn{background:var(--amber-bg)}
-  .res.bad{background:var(--red-bg)}
-  .res.good{background:var(--green-bg)}
-  .res .t{font-size:12px;font-weight:800;color:var(--ink2)}
-  .res .v{font-size:24px;font-weight:800;letter-spacing:-.04em;margin-top:2px}
+/* sheet */
+.modal{position:fixed;inset:0;background:rgba(15,23,35,.5);display:none;align-items:flex-end;justify-content:center;z-index:80}
+.modal.show{display:flex;animation:fade .14s ease}
+.sheet{background:#fff;border-radius:26px 26px 0 0;width:100%;max-width:620px;max-height:89vh;overflow:auto;padding:22px 20px calc(24px + env(safe-area-inset-bottom));animation:up .2s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(22px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sheet-h h3{font-size:19px;font-weight:900;letter-spacing:-.03em}
+.x{border:0;background:#F2F4F6;width:34px;height:34px;border-radius:50%;font-size:14px;color:var(--ink2);cursor:pointer;flex:0 0 34px}
+.kv{margin-top:14px;background:#F7F9FB;border-radius:16px;padding:6px 14px}
+.kv>div{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #E9EDF1;gap:10px}
+.kv>div:last-child{border-bottom:0}
+.kv span{font-size:12.5px;color:var(--ink2);font-weight:800;white-space:nowrap}
+.kv b{font-size:14.5px;font-weight:900;letter-spacing:-.02em;text-align:right}
 
-  .list{display:flex;flex-direction:column}
-  .li{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-top:1px solid var(--line2)}
-  .li:first-child{border-top:0;padding-top:2px}
-  .li .k{font-size:12.5px;font-weight:700;color:var(--ink2);min-width:96px}
-  .li .v{font-size:13px;font-weight:800;text-align:right;margin-left:auto}
+/* toast */
+.toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,12px);background:#191F28;color:#fff;font-size:13px;font-weight:800;padding:12px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.2s;z-index:90;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 
-  /* 아코디언 */
-  .acc{border-radius:var(--r);background:#fff;box-shadow:var(--sh);overflow:hidden}
-  .acc + .acc{margin-top:10px}
-  .acc > button{width:100%;display:flex;align-items:center;gap:10px;padding:16px 18px;text-align:left}
-  .acc > button .no{width:24px;height:24px;border-radius:8px;background:var(--blue-bg);color:var(--blue-deep);
-    font-size:11px;font-weight:800;display:grid;place-items:center;flex:none}
-  .acc > button .tt{font-size:14px;font-weight:800;letter-spacing:-.02em}
-  .acc > button .ar{margin-left:auto;color:var(--sub2);transition:transform .18s}
-  .acc.open > button .ar{transform:rotate(180deg)}
-  .acc .body{display:none;padding:0 18px 18px}
-  .acc.open .body{display:block}
-  .acc .body p{font-size:13px;line-height:1.72;color:var(--ink2);margin-top:10px}
-  .acc .body p:first-child{margin-top:0}
-  .acc .body strong{color:var(--ink);font-weight:800}
-  .quote{border-left:3px solid var(--blue);background:var(--fill);border-radius:0 10px 10px 0;
-    padding:10px 12px;margin-top:10px;font-size:12.5px;line-height:1.65;color:var(--ink2)}
-  .quote b{font-weight:800;color:var(--ink)}
-  .src{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--blue);text-decoration:none}
-  .tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
-  .tbl th,.tbl td{padding:7px 6px;border-bottom:1px solid var(--line2);text-align:right;font-variant-numeric:tabular-nums}
-  .tbl th{color:var(--sub);font-weight:700;font-size:11px}
-  .tbl td:first-child,.tbl th:first-child{text-align:left}
-  .tbl tr.hi td{background:var(--blue-bg);font-weight:800;color:var(--blue-deep)}
-  .scroll{max-height:360px;overflow:auto;border-radius:12px;border:1px solid var(--line2)}
+/* tabbar */
+.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:1080px;z-index:40;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line2);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;font-family:inherit;font-size:10.5px;font-weight:800;color:var(--ink3);cursor:pointer;letter-spacing:-.02em}
+.tabbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--blue)}
 
-  /* 체크리스트 */
-  .check{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-top:1px solid var(--line2);cursor:pointer}
-  .check:first-of-type{border-top:0}
-  .box{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line);background:#fff;flex:none;
-    display:grid;place-items:center;margin-top:1px;transition:.15s}
-  .box svg{opacity:0;transform:scale(.7);transition:.15s}
-  .check.on .box{background:var(--blue);border-color:var(--blue)}
-  .check.on .box svg{opacity:1;transform:scale(1)}
-  .check .tx{font-size:13px;font-weight:600;line-height:1.55;color:var(--ink2)}
-  .check.on .tx{color:var(--sub);text-decoration:line-through}
-  .prog{height:6px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:2px}
-  .prog i{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .25s}
-
-  /* 일지 */
-  .jrow{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line2)}
-  .jrow:first-child{border-top:0;padding-top:0}
-  .jtag{font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:7px;flex:none}
-  .jtag.buy{background:var(--blue-bg);color:var(--blue-deep)}
-  .jtag.sell{background:var(--green-bg);color:#00926C}
-  .jtag.reb{background:var(--amber-bg);color:#B26B00}
-  .jrow .d{font-size:11px;font-weight:700;color:var(--sub);margin-top:3px}
-  .jrow .q{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
-  .jrow .q small{display:block;font-size:11px;font-weight:600;color:var(--sub);margin-top:2px}
-  .empty{padding:26px 6px;text-align:center;color:var(--sub);font-size:12.5px;line-height:1.6}
-
-  /* 하단 탭 */
-  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;
-    background:rgba(255,255,255,.94);backdrop-filter:saturate(180%) blur(14px);
-    border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-  .tabbar .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-  .tabbar button{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-    color:var(--sub2);font-size:10.5px;font-weight:800}
-  .tabbar button.on{color:var(--blue)}
-  .tabbar svg{width:22px;height:22px}
-
-  /* 모달·토스트 */
-  .modal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;
-    background:rgba(17,24,39,.45);backdrop-filter:blur(2px);padding:0}
-  .modal.show{display:flex}
-  .sheet{width:100%;max-width:680px;background:#fff;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));
-    animation:up .22s ease}
-  @keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
-  .sheet h3{font-size:17px;font-weight:800;letter-spacing:-.03em}
-  .sheet p{font-size:13px;color:var(--ink2);line-height:1.65;margin-top:8px}
-  .sheet .acts{display:flex;gap:8px;margin-top:18px}
-  .sheet .acts .btn{flex:1}
-  .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,10px);
-    background:#191F28;color:#fff;font-size:12.5px;font-weight:700;padding:11px 16px;border-radius:12px;
-    opacity:0;pointer-events:none;transition:.22s;z-index:70;max-width:90vw;text-align:center}
-  .toast.show{opacity:1;transform:translate(-50%,0)}
-
-  .hr{height:1px;background:var(--line2);margin:14px 0}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .stat{background:var(--fill);border-radius:14px;padding:12px}
-  .stat .l{font-size:11px;font-weight:700;color:var(--sub)}
-  .stat .n{font-size:17px;font-weight:800;margin-top:4px;letter-spacing:-.03em}
-  .hint{font-size:11.5px;line-height:1.6;color:var(--sub);margin-top:8px}
-  .tagrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-  .tagrow button{height:32px;padding:0 12px;border-radius:999px;background:var(--fill);border:1px solid var(--line);
-    font-size:11.5px;font-weight:800;color:var(--ink2)}
-  .tagrow button:active{background:var(--blue-bg);border-color:#CFE0FB;color:var(--blue-deep)}
-
-  @media (min-width:700px){
-    .kpi{font-size:34px}
-    .app{padding-bottom:100px}
-  }
+/* responsive */
+.grid2{display:grid;gap:12px}
+.home-grid{display:flex;flex-direction:column;gap:12px}
+@media (min-width:900px){
+  .home-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"input sum" "input check" "orders orders";gap:12px;align-items:start}
+  .hg-input{grid-area:input}.hg-sum{grid-area:sum}.hg-check{grid-area:check}.hg-orders{grid-area:orders}
+}
+@media (max-width:600px){
+  .card{padding:18px}
+  .hero{padding:18px}
+  .hero h2{font-size:19.5px}
+  .hero p{font-size:12px}
+  .field{margin-top:14px}
+  .inpbox{height:52px}
+  .inpbox input{font-size:20px}
+  .metric{padding:13px 13px}
+  .metric .v{font-size:21px}
+}
+.narrow{max-width:840px;margin:0 auto;width:100%}
+.lead{font-size:13.5px;line-height:1.55;color:var(--ink2);letter-spacing:-.02em}
+.lead b{color:var(--ink);font-weight:900}
+.divider{height:1px;background:var(--line);margin:20px 0 2px}
+@media (min-width:900px){
+  .page{gap:14px}
+  .grid2{grid-template-columns:1fr 1fr;align-items:start}
+  .top{padding-top:22px}
+  body{padding-bottom:110px}
+}
+@media (max-width:370px){
+  .ord .p{font-size:17px}
+  .metric .v{font-size:20px}
+  .inpbox input{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="top">
-    <div class="brand">
-      <h1>변매 코치</h1>
-      <div class="sub">대구토박이 규칙으로 점검하는 변동성 매매</div>
-    </div>
-    <button class="chip" id="headChip" data-act="go" data-view="calc" data-sub="diag">
-      <span class="dot"></span><span id="headChipTxt">비중 미입력</span>
-    </button>
-  </header>
+<header class="top">
+  <div class="brand">변매 코치 <span class="chip">초보용</span></div>
+  <div class="today" id="todayLabel"></div>
+</header>
+<main class="wrap" id="view"></main>
 
-  <main id="view"></main>
+<nav class="tabbar" id="tabbar" aria-label="메뉴">
+  <button data-act="go" data-view="home" aria-label="오늘 할 일">
+    <svg viewBox="0 0 24 24"><path d="M3 10.2 12 3l9 7.2V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+    <span>오늘 할 일</span>
+  </button>
+  <button data-act="go" data-view="ladder" aria-label="주문표">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 9v11M15 9v11"/></svg>
+    <span>주문표</span>
+  </button>
+  <button data-act="go" data-view="guide" aria-label="따라하기">
+    <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/></svg>
+    <span>따라하기</span>
+  </button>
+  <button data-act="go" data-view="journal" aria-label="기록">
+    <svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 17h14"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+    <span>기록</span>
+  </button>
+</nav>
 
-  <nav class="tabbar">
-    <div class="in">
-      <button data-act="go" data-view="home" id="tab-home">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
-        홈
-      </button>
-      <button data-act="go" data-view="rules" id="tab-rules">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M8 7h8M8 11h6"/></svg>
-        규칙
-      </button>
-      <button data-act="go" data-view="calc" id="tab-calc">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 12h2M12 12h2M16 12h.01M8 16h2M12 16h2M16 16h.01"/></svg>
-        계산
-      </button>
-      <button data-act="go" data-view="journal" id="tab-journal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11l5 5v11a1 1 0 0 1-1 1H4z"/><path d="M14 4v5h5"/><path d="M8 13h7M8 17h5"/></svg>
-        일지
-      </button>
-    </div>
-  </nav>
-</div>
-
-<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
-/* =========================================================
-   변매 코치 — 대구토박이(ansrudgh21) 변매 규칙 정리 + 계산 도구
-   모든 데이터는 이 기기 localStorage에만 저장된다.
-   ========================================================= */
 'use strict';
+/* =========================================================
+   변매 코치 v2 — 초보 실전형
+   닥레(KODEX 코스닥150레버리지)를 정해진 간격으로 사고파는 변매 계산기.
+   모든 입력은 이 기기 localStorage에만 저장된다. 서버 전송 없음.
+   ========================================================= */
 
-const KEY = 'byeonmae-coach.v1';
-const TODAY = new Date();
+const KEY = 'byeonmae-coach.v2';
+const OLD_KEY = 'byeonmae-coach.v1';
+const STOCK = 'KODEX 코스닥150레버리지';
 
-/* 대구토박이 7.5억 밴드(15,000→4,000원) 실제 엑셀 사다리 — 2026-10-20 글 첨부 변매밴드.xlsx */
-const PRESET_75 = '15000:80,14800:80,14600:80,14400:80,14200:80,14000:80,13800:100,13600:100,13400:100,13200:100,13000:100,12800:140,12600:140,12400:140,12200:140,12000:140,11800:200,11600:200,11400:200,11200:200,11000:200,10800:240,10600:240,10400:240,10200:240,10000:240,9900:300,9800:300,9700:300,9600:300,9500:300,9400:400,9300:400,9200:400,9100:400,9000:400,8900:500,8800:500,8700:500,8600:500,8500:500,8400:600,8300:600,8200:600,8100:600,8000:600,7900:800,7800:800,7700:800,7600:800,7500:800,7400:1000,7300:1000,7200:1000,7100:1000,7000:1000,6900:1200,6800:1200,6700:1200,6600:1200,6500:1200,6400:1400,6300:1400,6200:1400,6100:1400,6000:1400,5900:1600,5800:1600,5700:1600,5600:1600,5500:1600,5400:2000,5300:2000,5200:2000,5100:2000,5000:2000,4900:2400,4800:2400,4700:2400,4600:2400,4500:2400,4400:3000,4300:3000,4200:3000,4100:3000,4000:3000';
-/* 4,000원 이하 2% 비율 밴드 — 2026-11-06 글 표 */
-const PRESET_LOW = '3920:80,3840:80,3760:80,3680:80,3600:80,3530:70,3460:70,3390:70,3320:70,3250:70,3180:70,3120:60,3060:60,3000:60,2940:60,2880:60,2820:60,2760:60,2710:50,2660:50,2610:50,2560:50,2510:50,2460:50,2410:50,2360:50,2310:50,2260:50,2220:40,2180:40,2140:40,2100:40,2060:40,2020:40,1980:40';
-
-function parsePreset(s){
-  return s.split(',').map(x=>{const [p,q]=x.split(':');return {price:+p, qty:+q};});
-}
-
-/* ---------------- 상태 ---------------- */
 const DEFAULT = {
-  v: 1,
-  profile: { assets:'', dogre:'', safe:'', cash:'' },
-  market: { change:'' },
-  band: { top:'15000', bottom:'4000', step:'200', step2:'100', pivot:'10000', tick:'1600000', power:'2.75' },
-  reb: { tick:'', ratio:'50', avg:'', now:'' },
-  refBase:'', refLev:'', curBase:'', curLev:'', simN:'10',
+  v: 2,
+  money: { investMan: '3,000', price: '4,000', cashPct: '50' },
+  ladder: { step: 50, count: 20 },
+  reb: { earned: '', ratio: '50', avg: '', now: '' },
   journal: [],
-  checks: {},
-  updatedAt: 0
+  checks: {}
 };
-let S = load();
 
+const CHECKS = [
+  { id: 'cash',   t: '현금 50% 남겼어요',        d: '총 투자금의 절반은 현금으로 남겨요' },
+  { id: 'orders', t: '위아래 주문 2개 걸었어요', d: '나무 앱에 사기·팔기 주문을 걸어요' },
+  { id: 'trim',   t: '오른 날 비싼 물량을 털었어요', d: '번 돈의 절반까지 손해 보고 정리해요' }
+];
+
+/* ---------- 저장 ---------- */
+function merge(base, o){
+  const out = structuredClone(base);
+  if (!o || typeof o !== 'object') return out;
+  ['money','ladder','reb'].forEach(k => { if (o[k]) out[k] = Object.assign(out[k], o[k]); });
+  if (Array.isArray(o.journal)) out.journal = o.journal;
+  if (o.checks && typeof o.checks === 'object') out.checks = o.checks;
+  return out;
+}
 function load(){
   try{
     const raw = localStorage.getItem(KEY);
-    if(!raw) return structuredClone(DEFAULT);
-    const o = JSON.parse(raw);
-    return Object.assign(structuredClone(DEFAULT), o, {
-      profile: Object.assign({}, DEFAULT.profile, o.profile||{}),
-      market: Object.assign({}, DEFAULT.market, o.market||{}),
-      band: Object.assign({}, DEFAULT.band, o.band||{}),
-      reb: Object.assign({}, DEFAULT.reb, o.reb||{})
-    });
-  }catch(e){ return structuredClone(DEFAULT); }
+    if (raw) return merge(DEFAULT, JSON.parse(raw));
+    const old = localStorage.getItem(OLD_KEY);
+    if (old){
+      const o = JSON.parse(old);
+      const s = structuredClone(DEFAULT);
+      if (Array.isArray(o.journal)) s.journal = o.journal.map(j => ({
+        id: j.id || uid(), date: j.date || '', type: j.type || '매수',
+        price: String(j.price ?? ''), qty: String(j.qty ?? ''),
+        earned: String(j.pnl ?? ''), memo: j.memo || '', ts: j.ts || Date.now()
+      }));
+      if (o.checks) s.checks = o.checks;
+      return s;
+    }
+  }catch(e){}
+  return structuredClone(DEFAULT);
 }
+let S = load();
 let saveTimer = null;
 function save(){
-  S.updatedAt = Date.now();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(()=>{
-    try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('저장 공간이 부족해요'); }
-  }, 120);
+    try{ localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch(e){ toast('저장 공간이 부족해요'); }
+  }, 140);
 }
+function uid(){ return String(Date.now()) + Math.random().toString(36).slice(2,7); }
 
-/* ---------------- 숫자·포맷 ---------------- */
+/* ---------- 숫자 ---------- */
 const nf = new Intl.NumberFormat('ko-KR');
-function num(v){ const n = Number(String(v).replace(/[^\d.-]/g,'')); return isFinite(n)?n:0; }
-function won(v){ return nf.format(Math.round(v)); }
-function pct(v,d=1){ return (Math.round(v*10**d)/10**d).toFixed(d)+'%'; }
-function eok(v){
-  if(!v) return '0';
-  if(Math.abs(v) >= 100000000) return (v/100000000).toFixed(2).replace(/\.?0+$/,'')+'억';
-  if(Math.abs(v) >= 10000) return Math.round(v/10000)+'만';
+function num(v){ const n = Number(String(v ?? '').replace(/[^\d.-]/g,'')); return Number.isFinite(n) ? n : 0; }
+function won(v){ return nf.format(Math.round(v || 0)); }
+function man(v){
+  const a = Math.abs(v);
+  if (a >= 1e8) { const x = v/1e8; return (Math.round(x*10)/10).toString().replace(/\.0$/,'') + '억'; }
+  if (a >= 1e4) return nf.format(Math.round(v/1e4)) + '만';
   return won(v);
 }
+function pct(v){ return (Math.round(v*10)/10) + '%'; }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function todayKey(){
   const d = new Date();
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
-function dateLabel(iso){
-  if(!iso) return '';
-  const [y,m,d] = iso.split('-');
-  return `${Number(m)}월 ${Number(d)}일`;
-}
-function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
 
-/* ---------------- 토스트·모달 ---------------- */
-let toastTimer = null;
+/* ---------- 계산 ---------- */
+function moneyState(){
+  const invest = num(S.money.investMan) * 10000;
+  const price = num(S.money.price);
+  const cash = clamp(num(S.money.cashPct), 0, 100);
+  return { invest, price, cash, budget: invest / 2, reserve: invest / 2 };
+}
+
+/* 살 가격표(사다리): 예산 안에서 아래로 갈수록 많이 사도록 수량 배분 */
+function ladder(){
+  const m = moneyState();
+  const step = +S.ladder.step || 50;
+  const count = clamp(+S.ladder.count || 20, 5, 60);
+  const cur = m.price;
+  if (!(cur > 0) || !(m.budget > 0)){
+    return { rows: [], cost: 0, shares: 0, step, budget: m.budget, profitAll: 0, empty: true };
+  }
+  const top = Math.floor(cur / 5) * 5;
+  const prices = [];
+  for (let i = 0; i < count; i++){
+    const p = top - i * step;
+    if (p < step) break;
+    prices.push(p);
+  }
+  const ws = prices.map(p => Math.pow(top / p, 1.6));
+  const sumW = ws.reduce((a,b)=>a+b, 0) || 1;
+  const unit = m.budget >= 3000000 ? 10 : 1;
+  const rows = prices.map((p,i) => ({ price: p, target: m.budget * ws[i] / sumW, qty: 0 }));
+  rows.forEach(r => { r.qty = Math.max(unit, Math.round(r.target / r.price / unit) * unit); });
+
+  const costOf = () => rows.reduce((s,r) => s + r.price * r.qty, 0);
+  const avgPrice = prices.reduce((a,b)=>a+b, 0) / prices.length;
+  const tol = Math.max(unit * avgPrice * 0.6, unit * 5);
+  let guard = 0;
+  while (guard++ < 4000){
+    const c = costOf();
+    const diff = m.budget - c;
+    if (Math.abs(diff) <= tol) break;
+    if (diff < 0){
+      let bi = -1, bv = -Infinity;
+      rows.forEach((r,i) => {
+        const ex = r.price * r.qty - r.target;
+        if (r.qty - unit >= 0 && ex > bv){ bv = ex; bi = i; }
+      });
+      if (bi < 0) break;
+      rows[bi].qty -= unit;
+    } else {
+      let bi = -1, bv = -Infinity;
+      rows.forEach((r,i) => {
+        const ex = r.target - r.price * r.qty;
+        if (ex > bv){ bv = ex; bi = i; }
+      });
+      if (bi < 0) break;
+      rows[bi].qty += unit;
+    }
+  }
+  const live = rows.filter(r => r.qty > 0);
+  live.forEach(r => {
+    r.sell = r.price + step;
+    r.amount = r.price * r.qty;
+    r.profit = step * r.qty;
+  });
+  const cost = live.reduce((s,r)=>s+r.amount, 0);
+  const shares = live.reduce((s,r)=>s+r.qty, 0);
+  return { rows: live, cost, shares, step, budget: m.budget, profitAll: step * shares, empty: false };
+}
+
+/* ---------- 화면 공통 ---------- */
 function toast(msg){
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.remove('show'), 2200);
 }
-function sheet(html){ document.getElementById('sheet').innerHTML = html; document.getElementById('modal').classList.add('show'); document.body.classList.add('lock'); }
-function closeSheet(){ document.getElementById('modal').classList.remove('show'); document.body.classList.remove('lock'); }
-function confirmSheet({title, desc, ok='확인', cancel='취소', danger=false, onOk}){
-  sheet(`
-    <h3>${esc(title)}</h3>
-    ${desc?`<p>${desc}</p>`:''}
-    <div class="acts">
-      <button class="btn ghost" data-act="close">${esc(cancel)}</button>
-      <button class="btn ${danger?'danger':''}" id="sheetOk">${esc(ok)}</button>
-    </div>`);
-  document.getElementById('sheetOk').onclick = ()=>{ closeSheet(); onOk && onOk(); };
+function sheet(html){
+  document.getElementById('sheet').innerHTML = html;
+  document.getElementById('modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
 }
+function closeSheet(){
+  document.getElementById('modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+function fmtIn(v){ return String(v ?? '').trim() === '' ? '' : nf.format(num(v)); }
 
-/* ---------------- 계산 로직 ---------------- */
-function profileNums(){
-  return {
-    assets: num(S.profile.assets),
-    dogre: num(S.profile.dogre),
-    safe: num(S.profile.safe),
-    cash: num(S.profile.cash)
-  };
-}
-function weights(){
-  const p = profileNums();
-  const total = p.assets > 0 ? p.assets : (p.dogre+p.safe+p.cash);
-  const w = (v)=> total>0 ? v/total*100 : 0;
-  return {
-    total,
-    dogreW: w(p.dogre), safeW: w(p.safe), cashW: w(p.cash),
-    dogreX2: w(p.dogre)*2,
-    has: total>0
-  };
-}
-function signals(){
-  const w = weights();
-  const out = [];
-  if(!w.has){
-    out.push({k:'비중', s:'none', t:'자산을 입력하면 진단해요'});
-    return out;
-  }
-  // 체감 비중(레버리지 2배)
-  if(w.dogreX2 > 50) out.push({k:'닥레 체감', s:'bad', t:`${pct(w.dogreX2)} · 50% 초과`});
-  else if(w.dogreX2 > 40) out.push({k:'닥레 체감', s:'warn', t:`${pct(w.dogreX2)} · 상단 근접`});
-  else out.push({k:'닥레 체감', s:'ok', t:`${pct(w.dogreX2)} · 한도 이내`});
-
-  // 현금
-  if(w.cashW < 30) out.push({k:'현금', s:'bad', t:`${pct(w.cashW)} · 40% 권고`});
-  else if(w.cashW < 40) out.push({k:'현금', s:'warn', t:`${pct(w.cashW)} · 40% 미만`});
-  else out.push({k:'현금', s:'ok', t:`${pct(w.cashW)} · 여유 있음`});
-
-  // 안전자산
-  if(w.safeW < 20) out.push({k:'안전자산', s:'warn', t:`${pct(w.safeW)} · 30% 권고`});
-  else out.push({k:'안전자산', s:'ok', t:`${pct(w.safeW)}`});
-  return out;
-}
-function changeWarn(){
-  const c = num(S.market.change);
-  if(!S.market.change) return null;
-  const a = Math.abs(c)/100;
-  return { a, c, one: a*a, two: 4*a*a, big: Math.abs(c) >= 10 };
-}
-
-/* 밴드 사다리 */
-function buildLadder({top, bottom, step, step2, pivot, tick, power}){
-  top=num(top); bottom=num(bottom); step=num(step)||100; tick=num(tick)||1000000; power=num(power);
-  const pivotN = num(pivot);
-  const stepBelow = num(step2)||step;
-  if(top<=0 || bottom<=0 || top<=bottom || step<=0) return [];
-  const rows=[]; let price=top, guard=0;
-  while(price>=bottom-0.0001 && guard<800){
-    const ratio = Math.pow(top/price, power);
-    let qty = Math.max(10, Math.round((tick/top)*ratio/10)*10);
-    const s = (pivotN>0 && price>pivotN) ? step : (pivotN>0 ? stepBelow : step); // 다음 칸까지 내려가는 간격
-    const sell = (pivotN>0 && price<pivotN) ? stepBelow : step;                   // 그 칸의 매도 간격(위쪽 칸은 위 간격)
-    rows.push({price:Math.round(price), qty, step:s, sell});
-    price -= s; guard++;
-  }
-  return rows;
-}
-function ladderTotals(rows){
-  let cost=0, shares=0;
-  rows.forEach(r=>{ cost += r.price*r.qty; shares += r.qty; });
-  return { cost, shares, ticks: rows.length };
-}
-
-/* 음의 복리 */
-function drag(a){ return { one: a*a, two: 4*a*a }; }
-
-/* ---------------- 홈 ---------------- */
+/* ---------- 홈 ---------- */
 function viewHome(){
-  const w = weights();
-  const sg = signals();
-  const c = changeWarn();
-  const checks = S.checks[todayKey()] || {};
-  const totalChecks = CHECKS.length;
-  const doneChecks = CHECKS.filter(x=>checks[x.id]).length;
-  const recent = [...S.journal].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,3);
-  const g = w.has ? Math.min(100, w.dogreX2) : 0;
-
+  const done = CHECKS.filter(k => (S.checks[todayKey()] || {})[k.id]).length;
   return `
-  <section class="sec">
-    <div class="card">
-      <div class="row between">
-        <div>
-          <div class="small muted" style="font-weight:700">닥레 체감 비중 (레버리지 2배)</div>
-          <div style="margin-top:6px">
-            <span class="kpi num">${w.has?pct(w.dogreX2,1):'—'}</span>
-            <span class="unit">/ 한도 50%</span>
-          </div>
+  <div class="page">
+    <div class="home-grid">
+      <section class="card hg-input">
+        <p class="lead"><b>닥레(코스닥150 2배)</b>를 정해진 간격으로 사고파는 계산기예요.<br>숫자 3개만 넣으면 <b>오늘 걸 주문</b>이 나와요.</p>
+        <div class="card-h" style="margin-top:16px"><h3>내 돈</h3><span class="pill">3개만 입력</span></div>
+
+        <label class="field">
+          <span class="lb">내 총 투자금</span>
+          <div class="inpbox"><input id="investMan" inputmode="numeric" autocomplete="off" value="${esc(fmtIn(S.money.investMan))}" aria-label="총 투자금 만원"><span class="unit">만원</span></div>
+          <span class="help">생활비 빼고 쓸 수 있는 전체 돈. 예: 3,000만 원이면 3000.</span>
+        </label>
+
+        <label class="field">
+          <span class="lb">오늘 닥레 현재가</span>
+          <div class="inpbox"><input id="price" inputmode="numeric" autocomplete="off" value="${esc(fmtIn(S.money.price))}" aria-label="닥레 현재가 원"><span class="unit">원</span></div>
+          <span class="help">나무 앱에서 <b>KODEX 코스닥150레버리지</b> 가격을 확인하세요.</span>
+        </label>
+
+        <label class="field">
+          <span class="lb">보유 현금 비중</span>
+          <div class="inpbox"><input id="cashPct" inputmode="numeric" autocomplete="off" value="${esc(fmtIn(S.money.cashPct))}" aria-label="현금 비중 퍼센트"><span class="unit">%</span></div>
+          <span class="help">계좌 현금이 전체의 몇 %인지. 50%보다 낮으면 경고가 떠요.</span>
+        </label>
+      </section>
+
+      <section class="card hg-sum">
+        <div class="card-h"><h3>밴드에 쓸 돈</h3><span class="pill blue">절반만</span></div>
+        <div class="split">
+          <div class="metric blue"><div class="k">사다리에 쓸 돈</div><div class="v" id="budgetBig">—</div></div>
+          <div class="metric"><div class="k">무조건 남길 현금</div><div class="v" id="reserveBig">—</div></div>
         </div>
-        <span class="pill ${w.has?(w.dogreX2>50?'r':w.dogreX2>40?'a':'g'):''}">
-          ${w.has?(w.dogreX2>50?'초과':w.dogreX2>40?'주의':'양호'):'입력 전'}
-        </span>
-      </div>
+        <p class="note" id="halfNote">닥레는 2배 상품이라, 절반만 넣어도 체감은 두 배예요. 사다리를 다 채우는 최악의 경우를 대비해 절반은 꼭 현금으로 남겨요.</p>
+        <div id="cashWarn"></div>
+      </section>
 
-      <div style="margin-top:16px">
-        <div class="bar">
-          ${w.has?`<i class="${w.dogreX2>50?'b2':'b1'}" style="width:${Math.min(100,g)}%"></i>`:''}
-        </div>
-        <div class="row between" style="margin-top:6px">
-          <span class="tiny muted">0%</span><span class="tiny muted">50% 한도</span><span class="tiny muted">100%</span>
-        </div>
-      </div>
+      <section class="card hg-orders">
+        <div class="card-h"><h3>오늘 바로 걸어둘 주문</h3><span class="pill blue">NH 나무</span></div>
+        <p class="sub" id="recSub">현재가를 넣으면 오늘 걸 주문이 나와요.</p>
+        <div class="orders" id="recOrders"></div>
+        <button class="btn primary block" data-act="order" data-i="0">나무 앱에 거는 방법 보기</button>
+        <p class="fine">이미 이 가격 칸을 갖고 있다면, 주문표에서 한 칸 아래를 고르세요.</p>
+      </section>
 
-      ${w.has?`
-      <div class="legend">
-        <span><i style="background:var(--blue)"></i>닥레 ${pct(w.dogreW)}</span>
-        <span><i style="background:var(--purple)"></i>체감 ${pct(w.dogreX2)}</span>
-        <span><i style="background:var(--green)"></i>안전 ${pct(w.safeW)}</span>
-        <span><i style="background:var(--sub2)"></i>현금 ${pct(w.cashW)}</span>
-      </div>`:`
-      <div class="hint">총 금융자산과 닥레·안전자산·현금을 넣으면 대구토박이 기준(닥레 25~30%, 안전 30%, 현금 40~45%)과 견줘 보여줘요.</div>
-      <button class="btn soft block" style="margin-top:12px" data-act="go" data-view="calc" data-sub="diag">내 자산 입력하기</button>`}
+      <section class="card hg-check">
+        <div class="card-h"><h3>오늘의 체크 3</h3><span class="count" id="chkCount">${done}/3</span></div>
+        ${CHECKS.map(k => `
+          <button class="chk ${(S.checks[todayKey()]||{})[k.id] ? 'on' : ''}" data-act="check" data-id="${k.id}">
+            <span class="cir">✓</span>
+            <span><span class="t">${k.t}</span><span class="d">${k.d}</span></span>
+          </button>`).join('')}
+      </section>
     </div>
-  </section>
 
-  <section class="sec">
-    <div class="sec-h"><h2>오늘의 신호</h2><button class="more" data-act="go" data-view="calc" data-sub="diag">진단 전체</button></div>
-    <div class="card tight">
-      ${sg.map(x=>`
-        <div class="li">
-          <div class="k">${esc(x.k)}</div>
-          <div class="grow"></div>
-          <span class="pill ${x.s==='ok'?'g':x.s==='warn'?'a':x.s==='bad'?'r':''}">${esc(x.t)}</span>
-        </div>`).join('')}
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-h"><h2>음의 복리 경보</h2><button class="more" data-act="go" data-view="calc" data-sub="drag">계산</button></div>
-    <div class="card">
-      <div class="small muted" style="font-weight:700">오늘 기초자산(KODEX코스닥150) 등락률</div>
-      <div class="row" style="margin-top:10px;gap:8px">
-        <input class="inp num" id="mktChange" inputmode="decimal" placeholder="예: -7" value="${esc(S.market.change)}" style="flex:1">
-        <button class="btn ghost sm" data-act="mkt" data-v="-10">-10%</button>
-        <button class="btn ghost sm" data-act="mkt" data-v="-5">-5%</button>
-        <button class="btn ghost sm" data-act="mkt" data-v="5">+5%</button>
-      </div>
-      ${c?`
-      <div class="res ${c.big?'bad':'warn'}" style="margin-top:14px">
-        <div class="t">${c.big?'변동성 확대 — 변동성 수익보다 음의 복리가 커지는 구간':'음의 복리 누적'}</div>
-        <div class="v num">2X ${pct(c.two*100,2)} <span class="unit">1억당 ${won(c.two*100000000)}원</span></div>
-        <div class="tiny" style="margin-top:6px;color:var(--ink2)">기초자산 1X 기준 ${pct(c.one*100,2)} · 대구토박이 기준 "10% 이상 등락이면 10% 올랐을 때의 변동성 수익보다 음의 복리가 더 크다"</div>
-      </div>`:`
-      <div class="hint">등락률을 넣으면 그날 하루 레버리지가 구조적으로 잃는 비율을 보여줘요. (1X = a², 2X = 4a²)</div>`}
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-h"><h2>오늘 체크리스트</h2><button class="more" data-act="go" data-view="rules">전체 보기</button></div>
-    <div class="card">
-      <div class="row between">
-        <div class="small" style="font-weight:800">매매 전 점검 ${doneChecks}/${totalChecks}</div>
-        <span class="tiny muted">${dateLabel(todayKey())}</span>
-      </div>
-      <div class="prog" style="margin-top:8px"><i style="width:${totalChecks?doneChecks/totalChecks*100:0}%"></i></div>
-      <div style="margin-top:6px">
-        ${CHECKS.slice(0,4).map(x=>checkRow(x, !!checks[x.id])).join('')}
-      </div>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-h"><h2>최근 일지</h2><button class="more" data-act="go" data-view="journal">일지 열기</button></div>
-    <div class="card tight">
-      ${recent.length?recent.map(j=>journalRow(j)).join(''):`<div class="empty">아직 기록이 없어요.<br>매수·매도·리밸런싱을 남겨 두면 여기에 쌓여요.</div>`}
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="card flat" style="background:transparent;box-shadow:none;padding:6px 2px">
-      <div class="tiny muted" style="line-height:1.7">
-        이 앱은 대구토박이(@ansrudgh21)가 공개한 변매 규칙을 정리한 개인 학습·기록 도구예요.
-        종목 추천이나 매매 신호를 주지 않고, 계산 결과도 수익을 보장하지 않아요.
-      </div>
-    </div>
-  </section>`;
-}
-
-/* ---------------- 규칙 ---------------- */
-const CHECKS = [
-  {id:'c1', t:'오늘 시장이 공포인가, 과열인가 — 뉴스가 아니라 내 포지션으로 판단했나'},
-  {id:'c2', t:'닥레 체감 비중(보유×2)이 총자산의 50%를 넘지 않나'},
-  {id:'c3', t:'현금이 40% 이상 남아 있나 (공포가 아니면 50% 유지)'},
-  {id:'c4', t:'밴드 총액이 총 금융자산의 30~50% 안에 있나'},
-  {id:'c5', t:'기초자산(KODEX코스닥150) 기준으로 상·하단을 다시 확인했나 (닥레 가격 아님)'},
-  {id:'c6', t:'오늘 등락률이 10%를 넘나 — 넘으면 리밸런싱을 먼저 생각'},
-  {id:'c7', t:'매도는 기준가+1틱, 매수는 기준가에 정확히 넣었나 (뇌동매매 아님)'},
-  {id:'c8', t:'평가손익이 아니라 엑셀·일지의 틱 정산으로 성과를 봤나'},
-  {id:'c9', t:'상단 위(10,000원 초과 등)에서 새로 사지 않았나 — 그 구간은 스윙'},
-  {id:'c10', t:'손실이 커져도 "시간이 내 편"이라는 전제가 아직 유효한가 (음의 복리 점검)'}
-];
-
-function checkRow(x, on){
-  return `<div class="check ${on?'on':''}" data-act="check" data-id="${x.id}">
-    <div class="box"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>
-    <div class="tx">${esc(x.t)}</div>
+    <p class="fine" style="text-align:center;padding:4px 10px 8px">
+      계산 도우미예요. 종목 추천도, 수익 보장도 아니에요.<br>실제 주문은 증권사 앱에서 직접 확인하고 넣으세요.
+    </p>
   </div>`;
 }
 
-const RULE_SECTIONS = [
-  {
-    no:'01', title:'무엇을 사고, 무엇을 보는가',
-    html:`
-      <p><strong>종목은 KODEX코스닥150레버리지(233740, ‘닥레’)</strong> 하나. “233740만 해야지, 이상한 다른 단일 종목이나 섹터 하면 안 돼요. 종합 지수는 내가 산 가격 탈출은 언젠가 가능하지만 일반 종목·섹터는 아무도 미래를 몰라요.”</p>
-      <p><strong>가격 판단은 닥레가 아니라 기초자산 KODEX코스닥150으로.</strong> “닥레 차트 왜곡이 심하다. 코스닥150 차트를 봐야 됨.” 2026-11-20에는 기초자산 6,660원인데 닥레가 4,190원이었고, “6,660원이라고 생각하고 대응해야 됨”이라고 적었다.</p>
-      <div class="quote"><b>2026-12-02</b> “22/2/21에 12,135원, 24/9/13에 12,218원 (기초자산) … 그날 닥레는 10,830원, 8,170원 … 지금은 4,720원. 절반 가까이 녹았습니다.”</div>
-      <a class="src" href="https://blog.naver.com/ansrudgh21/224500686203" target="_blank" rel="noopener">원문 · 닥레 변매 AS(11월 정산) →</a>`
-  },
-  {
-    no:'02', title:'밴드 설계 — 상단·하단·간격·수량',
-    html:`
-      <p><strong>① 한 틱 오르면 팔고, 한 틱 내리면 산다.</strong> 매도는 그 틱의 기준가+간격. 2023-01-15 첫 글의 원형은 “200원 오르면 팔고 200원 내리면 사는” 방식이었다.</p>
-      <p><strong>② 아래로 갈수록 수량을 늘린다(피라미드·하단 방어식).</strong> “10,000원 이하 집중, 피라미드, 하단 방어식.” “밴드 간격은 0.5~0.8% 유지, 아래로 갈수록 금액 증가.”</p>
-      <p><strong>③ 상단 위는 변매가 아니라 스윙.</strong> “너무 높은 가격대는 변매가 아니라 스윙.” “10,000원 위에는 이미 물린 밴드 — 팔기만 하지 사지는 않음.”</p>
-      <p><strong>④ 밴드 총액은 총 금융자산의 30~50%를 넘기지 않는다.</strong> “예전 100% 잡고 시작해 밴드 하단 근처에서 10명 중 9명이 이탈했다.”</p>
-      <p><strong>⑤ 밴드는 쉽게 바꾸지 않는다.</strong> “밴드가 탈출이 되기 전까진 바꾸진 않을 것.” 바꾸는 때는 상단 탈출·리밸런싱이 불가피할 때, 또는 급락으로 하단을 더 열어야 할 때.</p>
-      <div class="quote"><b>실제 사다리(2026-10-20 첨부)</b> 15,000~10,000원은 200원 간격 80~240주, 10,000원 이하부터 100원 간격 240~3,000주. 하단 4,000원까지 총 79,880주 · 4.93억.</div>
-      <a class="src" href="https://blog.naver.com/ansrudgh21/224325366221" target="_blank" rel="noopener">원문 · 밴드 최종 →</a>
-      <a class="src" href="https://blog.naver.com/ansrudgh21/224447342119" target="_blank" rel="noopener" style="margin-left:12px">원문 · 장중 반 종가 반(엑셀) →</a>`
-  },
-  {
-    no:'03', title:'비중과 현금 — 레버리지는 2배로 세어라',
-    html:`
-      <p><strong>닥레 25~30% · 채권·이벤트 30% · 현금 40~45%.</strong> 2026-11-06에는 25/30/45, 11-23에는 30/30/40이었다.</p>
-      <p><strong>닥레 25%는 50% 들어간 것.</strong> “닥레가 일반 1X ETF가 아닌 레버리지 ETF라 25%라 하더라도 50% 들어갔다 생각해야지, 겁 없이 들어가면 자산이 녹습니다.”</p>
-      <p><strong>현금은 공포가 아니면 50%.</strong> “공포가 아니면 절대 현금 50% 이상 남겨 둬야 됨.”</p>
-      <p><strong>위기 분할 투입은 변매와 별개.</strong> 나스닥 -20%에 20%, -25%에 20%, -30%에 30%, -40%에 30% — “기준은 닥레 가격이 아니라 나스닥 조정폭.”</p>
-      <a class="src" href="https://blog.naver.com/ansrudgh21/224467400113" target="_blank" rel="noopener">원문 · 2026-11-06 시황 →</a>`
-  },
-  {
-    no:'04', title:'음의 복리 — 주가가 녹는 이유',
-    html:`
-      <p>레버리지는 기초자산의 가치가 아니라 <strong>전일 종가의 2배</strong>로 움직이는 파생상품이다. 10,000원이 9% 내리고 10% 오르면 기초자산은 10,010원이지만, 2X는 -18% 후 +20%로 <strong>9,840원</strong>이 된다.</p>
-      <p>1X 기준 등락 a가 오르고 내리면 a²만큼 녹는다(5%→0.25%, 10%→1%). 2X는 4a²(10%→4%). 대구토박이 표(1억 기준): 3% 9만원, 5% 25만원, 10% 100만원, 15% 225만원.</p>
-      <p><strong>경계선은 10%.</strong> “10% 이상의 등락은 10% 올랐을 때의 변동성 매매 수익보다 음의 복리가 더 큽니다.”</p>
-      <p><strong>실제 사례:</strong> 코스닥150이 15,430→13,330원(-13.5%)일 때 닥레는 11,455→6,345원(-44.5%).</p>
-      <a class="src" href="https://blog.naver.com/ansrudgh21/224476747114" target="_blank" rel="noopener">원문 · 목표 변경(ft.리벨런싱) →</a>`
-  },
-  {
-    no:'05', title:'리밸런싱 — 틱수익의 절반을 손실로 주고 상단을 판다',
-    html:`
-      <p><strong>1단계(2026-08-09):</strong> 밴드를 14,000~4,000 → 10,000~3,000원으로 바꾸고, 14,000~10,000 구간은 “밴드를 자르지 않고 일부 손절”.</p>
-      <p><strong>2단계(2026-11-14):</strong> “주가가 상승하는 날, 틱수익의 절반 정도 손절에 대한 손실액이 생기게 리밸런싱.” 예) 8% 올라 틱수익 100만원이면, -50만원 손실이 나게 더 매도.</p>
-      <p><strong>3단계(2026-11-20·25):</strong> “8,000원 위 밴드 14,460주 중 7,610주는 손절.” “크게 올랐을 때는 5,000주를 더 팔아 리밸런싱하고, 더 크게 내린다면 5,000주를 더 살 겁니다.”</p>
-      <p><strong>원칙:</strong> “지금은 손실이 나지 않는 게 최우선입니다. 기회는 늘 있기 때문입니다.”</p>
-      <a class="src" href="https://blog.naver.com/ansrudgh21/224490960190" target="_blank" rel="noopener">원문 · 리밸런싱 중 →</a>`
-  },
-  {
-    no:'06', title:'국면별 대응',
-    html:`
-      <table class="tbl">
-        <tr><th>국면</th><th>대응</th></tr>
-        <tr><td>횡보(8,000~10,000원 유지)</td><td>가장 이상적. 틱수익 극대화, 월 700~800만원 목표</td></tr>
-        <tr><td>급락(하단 접근)</td><td>밴드 채우며 버티기. 신규 틱 1/4 축소, 하단일수록 수량 확대</td></tr>
-        <tr><td>변동성 확대(일 5~10%)</td><td>장중 대신 종가 1회 또는 반반. 리밸런싱 우선</td></tr>
-        <tr><td>상승(상단 탈출)</td><td>보유분 매도로 청산, 위쪽은 사지 않음. 밴드 하향 재설정</td></tr>
-        <tr><td>위기(코스닥 500·닥레 2,500 시나리오)</td><td>현금 50% 확보, 나스닥 조정폭 기준 분할 투입</td></tr>
-      </table>
-      <p class="tiny" style="margin-top:10px">2026-11-06 “폭락장이라 덤벼들지 말고 오늘부터 일단 이렇게 1/4 줄여서 합니다” · 2026-08-14 “주식이 비쌀 때는 수량을 줄여야 된다. 상단은 그대로 두고 주력 밴드는 아래로 내려야 된다.”</p>`
-  },
-  {
-    no:'07', title:'시기별 규칙의 진화',
-    html:`
-      <table class="tbl">
-        <tr><th>시점</th><th>변화</th></tr>
-        <tr><td>2023-01</td><td>개념 공개. 200원/500주 예시, 밴드 3,000~10,000, 투자원금 5억 계획</td></tr>
-        <tr><td>2024-11</td><td>실전 시작. 3,000~12,000, 10원→50원 간격, 종가매매로 전환</td></tr>
-        <tr><td>2025-03</td><td>5,000~10,000, 틱당 300만원, 3.5억. 청산·재진입 반복</td></tr>
-        <tr><td>2026-06</td><td>백테스팅 3회(5억·5.2억·7.5억). 10,000원 이하 집중·피라미드 확정</td></tr>
-        <tr><td>2026-08</td><td>상단 탈출 대비 밴드 10,000~3,000으로 하향. 밴드 총액 6억</td></tr>
-        <tr><td>2026-10</td><td>장중 반·종가 반으로 매매 방식 변경. 3,000~10,000 유지</td></tr>
-        <tr><td>2026-11~12</td><td>음의 복리 우위 구간. 기초자산 기준 상단 15,000~16,000 재설정, 틱수익 절반 손실 리밸런싱</td></tr>
-      </table>`
-  },
-  {
-    no:'08', title:'복기와 교훈 (본인 말)',
-    html:`
-      <div class="quote">“과거 백테스팅의 자료로 앞으로도 그럴 거야 ~ 이런 투자는 아주 위험하다는 걸 이번 장에서 배웠네요.” <b>2026-12-02</b></div>
-      <div class="quote">“코스닥이 밴드 하단에서 너무 큰 변동성으로, 변동성 수익보다 보유 주식의 음의 복리로 녹는 게 더 커지는 상황은 과거엔 없었거든요.” <b>2026-12-02</b></div>
-      <div class="quote">“시장은 바닥을 말하지 않는다. 대응·현금 보유·탐욕. 끝없이 오른 주식은 이유 불문 반토막 난다.” <b>2026-11-06</b></div>
-      <div class="quote">“고점에 크게 물린 자가 결국 가장 크게 수익이 났었다.” <b>2026-06-11</b></div>
-      <p><strong>3원칙(2026-10-26):</strong> ① 우량 지수 ETF를 합리적 가격에서 ② 정량화된 수량을 계획대로 매수 ③ 정량화된 수량을 계획대로 익절.</p>
-      <a class="src" href="https://blog.naver.com/ansrudgh21/224456961084" target="_blank" rel="noopener">원문 · 닥레 변매 위험성 →</a>`
+function refreshHome(){
+  const m = moneyState();
+  const L = ladder();
+  const rec = L.rows[0];
+  const b = document.getElementById('budgetBig');
+  if (!b) return;
+  b.textContent = man(m.budget) + ' 원';
+  document.getElementById('reserveBig').textContent = man(m.reserve) + ' 원';
+  document.getElementById('halfNote').innerHTML = m.invest > 0
+    ? `닥레는 2배 상품이라, <b>${man(m.budget)} 원</b>을 넣어도 체감은 <b>${man(m.invest)} 원</b> 투자예요. 사다리를 다 채우는 최악의 경우를 대비해 절반은 꼭 현금으로 남겨요.`
+    : '투자금을 넣으면 절반씩 나눠서 보여드려요.';
+
+  const cw = document.getElementById('cashWarn');
+  if (m.cash >= 50){
+    cw.innerHTML = `<div class="warnbox ok">현금 ${pct(m.cash)} · 원칙 지켰어요. 공포장이 아니면 절반은 남겨두세요.</div>`;
+  } else {
+    cw.innerHTML = `<div class="warnbox bad">현금 ${pct(m.cash)} · 50%보다 ${pct(50-m.cash).replace('%','')}%p 적어요. 지금은 절반을 남겨두는 게 원칙이에요.</div>`;
   }
-];
 
-function viewRules(){
-  const checks = S.checks[todayKey()] || {};
-  const done = CHECKS.filter(x=>checks[x.id]).length;
-  return `
-  <section class="sec">
-    <div class="card" style="background:linear-gradient(180deg,#fff, #F8FBFF)">
-      <div class="small muted" style="font-weight:800">변매 3원칙</div>
-      <div style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
-        ${[['1','우량 지수 ETF를 합리적 가격에서 산다'],['2','정량화된 수량을 계획대로 산다'],['3','정량화된 수량을 계획대로 익절한다']].map(([n,t])=>`
-          <div class="row" style="gap:12px">
-            <div style="width:26px;height:26px;border-radius:9px;background:var(--blue);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;flex:none">${n}</div>
-            <div style="font-size:13.5px;font-weight:700">${t}</div>
-          </div>`).join('')}
-      </div>
-      <div class="hint">2026-10-26 원문. “누구 생각? 내 생각 ㅋ”</div>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-h"><h2>오늘의 체크리스트</h2><span class="tiny muted">${done}/${CHECKS.length}</span></div>
-    <div class="card">
-      <div class="prog"><i style="width:${done/CHECKS.length*100}%"></i></div>
-      <div style="margin-top:10px">${CHECKS.map(x=>checkRow(x,!!checks[x.id])).join('')}</div>
-      <button class="btn ghost block sm" style="margin-top:14px" data-act="resetChecks">오늘 체크 초기화</button>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-h"><h2>규칙 상세</h2><span class="tiny muted">원문 근거</span></div>
-    ${RULE_SECTIONS.map((s,i)=>`
-      <div class="acc ${i===0?'open':''}" id="acc-${s.no}">
-        <button data-act="acc" data-no="${s.no}">
-          <span class="no">${s.no}</span>
-          <span class="tt">${esc(s.title)}</span>
-          <span class="ar">▾</span>
-        </button>
-        <div class="body">${s.html}</div>
-      </div>`).join('')}
-  </section>
-
-  <section class="sec">
-    <div class="card flat">
-      <div class="tiny muted" style="line-height:1.7">
-        모든 인용은 대구토박이 블로그(blog.naver.com/ansrudgh21) 원문에서 가져왔어요. 날짜를 눌러 원문을 확인할 수 있어요.
-        규칙은 2023-01-15 첫 소개부터 2026-12-02 11월 정산까지 63편을 근거로 정리했습니다.
-      </div>
-    </div>
-  </section>`;
-}
-
-/* ---------------- 계산 ---------------- */
-function viewCalc(sub){
-  const tabs = [['diag','포지션 진단'],['band','밴드 설계'],['drag','음의 복리'],['reb','리밸런싱']];
-  return `
-  <section class="sec">
-    <div class="seg">
-      ${tabs.map(([k,t])=>`<button data-act="sub" data-sub="${k}" class="${sub===k?'on':''}">${t}</button>`).join('')}
-    </div>
-  </section>
-  <section class="sec" id="calcBody">
-    ${sub==='diag'?calcDiag():sub==='band'?calcBand():sub==='drag'?calcDrag():calcReb()}
-  </section>`;
-}
-
-function calcDiag(){
-  const p = profileNums();
-  const w = weights();
-  const dogreX2 = w.dogreX2;
-  const limit = w.total*0.5;
-  return `
-  <div class="card">
-    <div class="small muted" style="font-weight:800">내 자산 (평가금액 기준)</div>
-    <label class="field">
-      <span class="lb">총 금융자산 <em>원</em></span>
-      <input class="inp num" id="pAssets" inputmode="numeric" placeholder="예: 500,000,000" value="${esc(S.profile.assets)}">
-    </label>
-    <label class="field">
-      <span class="lb">닥레 보유 평가금액 <em>원</em></span>
-      <input class="inp num" id="pDogre" inputmode="numeric" placeholder="예: 130,000,000" value="${esc(S.profile.dogre)}">
-    </label>
-    <div class="two">
-      <label class="field">
-        <span class="lb">채권·이벤트 <em>원</em></span>
-        <input class="inp num" id="pSafe" inputmode="numeric" placeholder="예: 150,000,000" value="${esc(S.profile.safe)}">
-      </label>
-      <label class="field">
-        <span class="lb">현금 <em>원</em></span>
-        <input class="inp num" id="pCash" inputmode="numeric" placeholder="예: 220,000,000" value="${esc(S.profile.cash)}">
-      </label>
-    </div>
-    <button class="btn ghost block sm" style="margin-top:14px" data-act="presetDiag">대구토박이 기준 예시 넣기 (5억)</button>
-  </div>
-
-  ${w.has?`
-  <div class="card">
-    <div class="row between">
-      <div class="small muted" style="font-weight:800">비중</div>
-      <div class="tiny muted">총 ${eok(w.total)}원</div>
-    </div>
-    <div class="bar" style="margin-top:12px;height:14px">
-      <i class="b1" style="width:${w.dogreW}%"></i>
-      <i class="b3" style="width:${w.safeW}%"></i>
-      <i class="b4" style="width:${w.cashW}%"></i>
-    </div>
-    <div class="legend">
-      <span><i style="background:var(--blue)"></i>닥레 ${pct(w.dogreW)}</span>
-      <span><i style="background:var(--green)"></i>안전 ${pct(w.safeW)}</span>
-      <span><i style="background:var(--sub2)"></i>현금 ${pct(w.cashW)}</span>
-    </div>
-
-    <div class="hr"></div>
-    <div class="li"><div class="k">닥레 원금 비중</div><div class="v num">${pct(w.dogreW)}</div></div>
-    <div class="li"><div class="k">레버리지 체감</div><div class="v num" style="color:${dogreX2>50?'var(--red)':dogreX2>40?'var(--amber)':'var(--green)'}">${pct(dogreX2)}</div></div>
-    <div class="li"><div class="k">체감 한도(50%)</div><div class="v num">${eok(limit)}원</div></div>
-    <div class="li"><div class="k">한도까지 여유</div><div class="v num">${dogreX2>50?'초과 '+pct(dogreX2-50):eok(limit-p.dogre*2)+'원'}</div></div>
-
-    <div class="res ${dogreX2>50?'bad':dogreX2>40?'warn':'good'}" style="margin-top:14px">
-      <div class="t">${dogreX2>50?'체감 비중 초과':dogreX2>40?'상단 근접':'한도 이내'}</div>
-      <div class="v num">${pct(dogreX2)} <span class="unit">/ 50%</span></div>
-      <div class="tiny" style="margin-top:6px;color:var(--ink2)">
-        ${dogreX2>50
-          ? '닥레를 줄이거나 현금을 늘리는 쪽이 대구토박이 기준에 가까워요. “25%라 하더라도 50% 들어갔다 생각해야지.”'
-          : dogreX2>40
-          ? '한도(50%)에 가까워요. 대구토박이 예시는 닥레 25~30%(체감 50~60%)이고, 공포가 아니면 현금 40~50%를 남겨 둬요.'
-          : '대구토박이 예시(25/30/45 또는 30/30/40)와 크게 어긋나지 않아요.'}
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="small muted" style="font-weight:800">대구토박이 기준과 비교</div>
-    <table class="tbl">
-      <tr><th>구분</th><th>2026-11-06</th><th>2026-11-23</th><th>내 비중</th></tr>
-      <tr><td>닥레</td><td>25%</td><td>30%</td><td class="num">${pct(w.dogreW)}</td></tr>
-      <tr><td>채권·이벤트</td><td>30%</td><td>30%</td><td class="num">${pct(w.safeW)}</td></tr>
-      <tr><td>현금</td><td>45%</td><td>40%</td><td class="num">${pct(w.cashW)}</td></tr>
-      <tr><td>체감(닥레×2)</td><td>50%</td><td>60%</td><td class="num">${pct(dogreX2)}</td></tr>
-    </table>
-    <div class="hint">2026-11-23 기준은 그가 4.4억 보유·평가손실 -2.5억 상태에서 밝힌 비중이에요. 체감 60%는 이미 오버 상태였다는 뜻이에요.</div>
-  </div>`:`
-  <div class="card flat"><div class="empty">총 금융자산을 넣으면 진단이 시작돼요.</div></div>`}`;
-}
-
-function calcBand(){
-  const b = S.band;
-  const rows = buildLadder(b);
-  const t = ladderTotals(rows);
-  const w = weights();
-  const cap = w.total? w.total*0.5 : 0;
-  const over = cap>0 && t.cost > cap;
-  const perTickAvg = rows.length ? t.cost/rows.length : 0;
-  return `
-  <div class="card">
-    <div class="row between">
-      <div class="small muted" style="font-weight:800">밴드 사다리 만들기</div>
-      <button class="btn ghost sm" data-act="bandPreset1">대구토박이 7.5억</button>
-    </div>
-    <div class="three">
-      <label class="field">
-        <span class="lb">상단가</span>
-        <input class="inp num" id="bTop" inputmode="numeric" value="${esc(b.top)}">
-      </label>
-      <label class="field">
-        <span class="lb">하단가</span>
-        <input class="inp num" id="bBottom" inputmode="numeric" value="${esc(b.bottom)}">
-      </label>
-      <label class="field">
-        <span class="lb">전환가</span>
-        <input class="inp num" id="bPivot" inputmode="numeric" value="${esc(b.pivot)}" placeholder="선택">
-      </label>
-    </div>
-    <div class="three">
-      <label class="field">
-        <span class="lb">간격(위)</span>
-        <input class="inp num" id="bStep" inputmode="numeric" value="${esc(b.step)}">
-      </label>
-      <label class="field">
-        <span class="lb">간격(아래)</span>
-        <input class="inp num" id="bStep2" inputmode="numeric" value="${esc(b.step2)}">
-      </label>
-      <label class="field">
-        <span class="lb">상단 1틱</span>
-        <input class="inp num" id="bTick" inputmode="numeric" value="${esc(b.tick)}">
-      </label>
-    </div>
-    <label class="field">
-      <span class="lb">피라미드 강도 <em>0=수량 일정 · 1=틱 금액 일정 · 2.7=대구토박이</em></span>
-      <input class="inp num" id="bPower" inputmode="decimal" value="${esc(b.power)}">
-    </label>
-    <div class="hint">대구토박이 7.5억 밴드는 15,000~10,000원을 200원 간격, 10,000원 이하를 100원 간격으로 잡고 아래로 갈수록 수량을 늘렸어요(피라미드 2.7 수준).</div>
-    <div class="tagrow">
-      <button data-act="bandPreset2">3,000~10,000 · 100원</button>
-      <button data-act="bandPreset3">4,000원 이하 2%</button>
-      <button data-act="bandPresetLow">최저가 밴드</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="grid2">
-      <div class="stat"><div class="l">틱 수</div><div class="n num">${nf.format(t.ticks)}</div></div>
-      <div class="stat"><div class="l">총 주식수</div><div class="n num">${nf.format(t.shares)}</div></div>
-      <div class="stat"><div class="l">하단까지 투입</div><div class="n num">${eok(t.cost)}원</div></div>
-      <div class="stat"><div class="l">틱 평균 금액</div><div class="n num">${eok(perTickAvg)}원</div></div>
-    </div>
-    ${w.total?`
-      <div class="res ${over?'bad':t.cost>w.total*0.3?'warn':'good'}" style="margin-top:12px">
-        <div class="t">총자산의 ${pct(t.cost/w.total*100)} · 한도 50%</div>
-        <div class="v num">${over?'한도 초과':'한도 이내'}</div>
-        <div class="tiny" style="margin-top:6px;color:var(--ink2)">밴드 총액은 총 금융자산의 30~50%를 넘기지 않는다는 기준이에요.</div>
-      </div>`:`
-      <div class="hint">포지션 진단에 총자산을 넣으면 이 밴드가 한도 안인지도 확인해 드려요.</div>`}
-  </div>
-
-  <div class="card">
-    <div class="row between"><div class="small muted" style="font-weight:800">사다리</div><div class="tiny muted">매도 = 기준가 + 간격</div></div>
-    <div class="scroll" style="margin-top:10px">
-      <table class="tbl">
-        <tr><th>기준가</th><th>주식수</th><th>매수금액</th><th>매도기준</th></tr>
-        ${rows.map(r=>`<tr><td class="num">${nf.format(r.price)}</td><td class="num">${nf.format(r.qty)}</td><td class="num">${eok(r.price*r.qty)}</td><td class="num">${nf.format(r.price+(r.sell||num(b.step)))}</td></tr>`).join('')}
-      </table>
-    </div>
-  </div>`;
-}
-
-function calcDrag(){
-  const c = changeWarn();
-  const a = c? c.a : 0.05;
-  const d = drag(a);
-  const refBase = num(S.refBase), refLev = num(S.refLev), curBase = num(S.curBase);
-  const theo = refBase>0&&refLev>0&&curBase>0 ? refLev*(1+2*((curBase-refBase)/refBase)) : 0;
-  const gap = theo>0&&num(S.curLev)>0 ? (num(S.curLev)/theo-1)*100 : null;
-  const simN = Math.max(1, Math.min(500, num(S.simN)||10));
-  const f1 = Math.pow(Math.max(0, 1 - a*a), simN);
-  const base2 = 1 - 4*a*a;
-  const f2 = base2 <= 0 ? 0 : Math.pow(base2, simN);
-  return `
-  <div class="card">
-    <div class="small muted" style="font-weight:800">오늘 등락률로 보는 녹는 양</div>
-    <div class="row" style="gap:8px;margin-top:10px">
-      <input class="inp num" id="dragA" inputmode="decimal" value="${c? esc(String(c.c)) : '5'}" style="flex:1">
-      <span class="small muted" style="font-weight:800">%</span>
-    </div>
-    <div class="tagrow">
-      ${[3,5,7,10,15].map(v=>`<button data-act="dragSet" data-v="${v}">${v}%</button>`).join('')}
-    </div>
-
-    <div class="grid2" style="margin-top:14px">
-      <div class="stat"><div class="l">기초자산 1X 녹음</div><div class="n num">${pct(d.one*100,2)}</div><div class="tiny muted" style="margin-top:2px">1억당 ${won(d.one*1e8)}원</div></div>
-      <div class="stat"><div class="l">레버리지 2X 녹음</div><div class="n num" style="color:${a*100>=10?'var(--red)':'var(--ink)'}">${pct(d.two*100,2)}</div><div class="tiny muted" style="margin-top:2px">1억당 ${won(d.two*1e8)}원</div></div>
-    </div>
-
-    <div class="res ${a*100>=10?'bad':a*100>=5?'warn':'good'}" style="margin-top:12px">
-      <div class="t">${a*100>=10?'경계 초과 — 리밸런싱 우선':'누적 감내'}</div>
-      <div class="v" style="font-size:15px;line-height:1.5">${a*100>=10?'10% 이상 등락은 변동성 매매 수익보다 음의 복리가 커요.':'하루 등락이 10%를 넘지 않으면 변매 수익이 방어해 줄 여지가 있어요.'}</div>
-    </div>
-
-    <div class="hr"></div>
-    <div class="small muted" style="font-weight:800">등락률별 표 (1억 기준)</div>
-    <table class="tbl">
-      <tr><th>등락</th><th>1X 녹음</th><th>2X 녹음</th></tr>
-      ${[1,2,3,4,5,10,15,20,30,50].map(v=>{const r=v/100;return `<tr class="${v>=10?'hi':''}"><td>${v}%</td><td class="num">${won(r*r*1e8)}원</td><td class="num">${won(4*r*r*1e8)}원</td></tr>`}).join('')}
-    </table>
-  </div>
-
-  <div class="card">
-    <div class="row between">
-      <div class="small muted" style="font-weight:800">같은 등락이 반복되면 (1억 기준)</div>
-      <div class="row" style="gap:6px">
-        <input class="inp num" id="simN" inputmode="numeric" value="${esc(S.simN||'10')}" style="width:66px;height:36px;border-radius:10px;padding:0 8px;font-size:13px">
-        <span class="tiny muted">회</span>
-      </div>
-    </div>
-    <div class="grid2" style="margin-top:12px">
-      <div class="stat"><div class="l">기초자산 1X</div><div class="n num">${eok(f1*1e8)}원</div><div class="tiny muted" style="margin-top:2px">${pct((f1-1)*100,1)}</div></div>
-      <div class="stat"><div class="l">레버리지 2X</div><div class="n num" style="color:${f2<f1?'var(--red)':'var(--ink)'}">${eok(f2*1e8)}원</div><div class="tiny muted" style="margin-top:2px">${pct((f2-1)*100,1)}</div></div>
-    </div>
-    <div class="hint">${a*100>=25?'등락이 25%를 넘으면 2X는 한 번의 왕복으로 절반 이상 사라져요.':`${Math.round(a*1000)/10}% 등락이 ${esc(S.simN||'10')}번 반복될 때의 이론값이에요. 실제로는 등락 폭이 매번 달라요.`}</div>
-  </div>
-
-  <div class="card">
-    <div class="small muted" style="font-weight:800">기초자산으로 본 이론 닥레가 (괴리 확인)</div>
-    <div class="three" style="margin-top:10px">
-      <label class="field"><span class="lb">기준일 기초</span><input class="inp num" id="refBase" inputmode="numeric" placeholder="11,370" value="${esc(S.refBase)}"></label>
-      <label class="field"><span class="lb">기준일 닥레</span><input class="inp num" id="refLev" inputmode="numeric" placeholder="6,405" value="${esc(S.refLev)}"></label>
-      <label class="field"><span class="lb">오늘 기초</span><input class="inp num" id="curBase" inputmode="numeric" placeholder="11,440" value="${esc(S.curBase)}"></label>
-    </div>
-    <label class="field"><span class="lb">오늘 닥레 <em>실제 시세</em></span><input class="inp num" id="curLev" inputmode="numeric" placeholder="4,325" value="${esc(S.curLev)}"></label>
-
-    ${theo>0?`
-    <div class="li" style="margin-top:12px"><div class="k">이론 닥레가</div><div class="v num">${nf.format(Math.round(theo))}원</div></div>
-    <div class="li"><div class="k">기초자산 수익률</div><div class="v num">${pct((curBase-refBase)/refBase*100,1)}</div></div>
-    ${gap!==null?`<div class="li"><div class="k">이론 대비 괴리</div><div class="v num" style="color:${gap<-5?'var(--red)':'var(--ink)'}">${gap>0?'+':''}${pct(gap,1)}</div></div>`:''}
-    <div class="res ${gap!==null&&gap<-5?'warn':''}" style="margin-top:12px">
-      <div class="t">${gap!==null&&gap<-5?'실제 닥레가 이론보다 낮아요':'계산 결과'}</div>
-      <div class="v" style="font-size:14px;line-height:1.55">${gap!==null&&gap<-5?'음의 복리로 녹은 만큼이에요. 대구토박이는 이런 날 “6,400원쯤으로 보고 있어야 된다”며 이론가를 기준으로 대응했어요.':'기준일과 오늘의 기초자산 가격으로 2배 추종을 가정해 계산한 값이에요. 배당·분배·괴리로 실제와 차이가 날 수 있어요.'}</div>
-    </div>`:`
-    <div class="hint">기준일 기초주가·닥레가와 오늘 기초주가를 넣으면, 기초자산이 그대로인데 닥레가 얼마나 녹았는지(괴리) 볼 수 있어요.</div>`}
-  </div>`;
-}
-
-function calcReb(){
-  const r = S.reb;
-  const tick = num(r.tick), ratio = num(r.ratio)/100, avg = num(r.avg), now = num(r.now);
-  const budget = tick*ratio;
-  let shares=0, loss=0, note='';
-  if(tick>0 && avg>0 && now>0){
-    if(avg>now){
-      shares = Math.floor(budget/(avg-now)/10)*10;
-      loss = shares*(avg-now);
-      note = '상단 물량을 손실로 정리해 리밸런싱하는 경우';
-    }else if(now>avg){
-      shares = Math.floor(budget/(now-avg)/10)*10;
-      loss = -shares*(now-avg);
-      note = '이익 구간 — 손실 없이 매도할 수 있는 경우';
-    }
+  const sub = document.getElementById('recSub');
+  const box = document.getElementById('recOrders');
+  if (!rec){
+    sub.textContent = '투자금과 현재가를 넣으면 오늘 걸 주문이 나와요.';
+    box.innerHTML = `<div class="lt-empty" style="grid-column:1/-1">아직 계산할 값이 없어요</div>`;
+    return;
   }
-  return `
-  <div class="card">
-    <div class="small muted" style="font-weight:800">리밸런싱 — 틱수익의 절반을 손실로 주고 상단을 판다</div>
-    <label class="field"><span class="lb">오늘 틱수익 <em>원</em></span><input class="inp num" id="rTick" inputmode="numeric" placeholder="예: 1,000,000" value="${esc(r.tick)}"></label>
-    <div class="two">
-      <label class="field"><span class="lb">감수할 비율 <em>%</em></span><input class="inp num" id="rRatio" inputmode="numeric" value="${esc(r.ratio)}"></label>
-      <label class="field"><span class="lb">현재가 <em>원</em></span><input class="inp num" id="rNow" inputmode="numeric" placeholder="예: 6,000" value="${esc(r.now)}"></label>
-    </div>
-    <label class="field"><span class="lb">상단 물량 평균 매수가 <em>원</em></span><input class="inp num" id="rAvg" inputmode="numeric" placeholder="예: 8,000" value="${esc(r.avg)}"></label>
-    <div class="tagrow">
-      <button data-act="rebRatio" data-v="50">절반(50%)</button>
-      <button data-act="rebRatio" data-v="30">30%</button>
-      <button data-act="rebRatio" data-v="70">70%</button>
-    </div>
-
-    ${tick>0&&avg>0&&now>0?`
-    <div class="grid2" style="margin-top:14px">
-      <div class="stat"><div class="l">매도 주수</div><div class="n num">${nf.format(shares)}주</div></div>
-      <div class="stat"><div class="l">실현 손익</div><div class="n num" style="color:${loss>0?'var(--red)':'var(--green)'}">${loss>0?'-':loss<0?'+':''}${won(Math.abs(loss))}원</div></div>
-      <div class="stat"><div class="l">예산(틱수익×비율)</div><div class="n num">${won(budget)}원</div></div>
-      <div class="stat"><div class="l">남는 틱수익</div><div class="n num">${won(tick-Math.abs(loss))}원</div></div>
-    </div>
-    <div class="res ${loss>0?'warn':'good'}" style="margin-top:12px">
-      <div class="t">${note}</div>
-      <div class="v" style="font-size:14px;line-height:1.55">${shares>0?`${nf.format(shares)}주를 팔면 ${loss>0?'손실 '+won(loss):'이익 '+won(-loss)}원이 확정되고, 틱수익 ${won(tick)}원 중 ${won(tick-Math.abs(loss))}원이 남아요.`:'계산할 수량이 없어요. 값을 확인해 주세요.'}</div>
-    </div>`:`
-    <div class="hint">틱수익과 상단 평균단가·현재가를 넣으면, 그 손실을 감수하고 몇 주를 팔아야 하는지 계산해요. 2026-11-14 원문 예시: 8% 올라 틱수익 100만원이면 -50만원 손실이 나게 더 매도.</div>`}
-  </div>
-
-  <div class="card">
-    <div class="small muted" style="font-weight:800">리밸런싱 3단계 (원문)</div>
-    <div class="li" style="margin-top:8px"><div class="k">1단계</div><div class="v" style="font-weight:600;text-align:right">밴드 구간 자체를 아래로 내리고, 상단 구간은 일부 손절 (2026-08-09)</div></div>
-    <div class="li"><div class="k">2단계</div><div class="v" style="font-weight:600;text-align:right">상승일 틱수익의 절반 손실을 감수하고 더 매도 (2026-11-14)</div></div>
-    <div class="li"><div class="k">3단계</div><div class="v" style="font-weight:600;text-align:right">크게 오르면 5,000주 매도, 크게 내리면 5,000주 매수 (2026-11-25)</div></div>
-  </div>`;
+  sub.innerHTML = `${won(m.price)}원 기준 · ${L.step}원 간격 · 한 칸 성공하면 <b>+${won(rec.profit)}원</b>`;
+  box.innerHTML = `
+    <button class="ord buy" data-act="order" data-i="0">
+      <div class="tag">사기</div>
+      <div class="p">${won(rec.price)}원 이하</div>
+      <div class="q">${won(rec.qty)}주 · 약 ${man(rec.amount)}원</div>
+    </button>
+    <button class="ord sell" data-act="order" data-i="0">
+      <div class="tag">팔기</div>
+      <div class="p">${won(rec.sell)}원 이상</div>
+      <div class="q">${won(rec.qty)}주 · 한 칸에 +${won(rec.profit)}원</div>
+    </button>`;
 }
 
-/* ---------------- 일지 ---------------- */
-function journalRow(j){
-  const cls = j.type==='매수'?'buy':j.type==='매도'?'sell':'reb';
-  return `<div class="jrow">
-    <span class="jtag ${cls}">${esc(j.type)}</span>
-    <div class="grow">
-      <div style="font-size:13px;font-weight:800" class="num">${nf.format(num(j.price))}원</div>
-      <div class="d">${esc(j.date||'')}${j.memo?'<br>'+esc(j.memo):''}</div>
-    </div>
-    <div class="q num">${nf.format(num(j.qty))}주
-      ${j.pnl!==''&&j.pnl!=null?`<small style="color:${num(j.pnl)>0?'var(--green)':'var(--red)'}">${num(j.pnl)>0?'+':''}${won(num(j.pnl))}원</small>`:''}
-    </div>
-    <button class="btn ghost sm" data-act="delJ" data-id="${j.id}" style="margin-left:6px">삭제</button>
-  </div>`;
-}
-
-function viewJournal(){
-  const list = [...S.journal].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts-a.ts));
-  const buys = S.journal.filter(j=>j.type==='매수');
-  const sells = S.journal.filter(j=>j.type!=='매수');
-  const buyQty = buys.reduce((s,j)=>s+num(j.qty),0);
-  const sellQty = sells.reduce((s,j)=>s+num(j.qty),0);
-  const buyAmt = buys.reduce((s,j)=>s+num(j.price)*num(j.qty),0);
-  const sellAmt = sells.reduce((s,j)=>s+num(j.price)*num(j.qty),0);
-  const avg = buyQty? buyAmt/buyQty : 0;
-  const pnl = S.journal.reduce((s,j)=>s+num(j.pnl),0);
+/* ---------- 주문표 ---------- */
+function viewLadder(){
   return `
-  <section class="sec">
-    <div class="card">
-      <div class="small muted" style="font-weight:800">기록 추가</div>
+  <div class="page">
+    <section class="card">
+      <div class="card-h"><h3>내 살 가격표</h3><span class="pill blue">자동 계산</span></div>
+      <p class="sub">가격이 내리면 사고, 오르면 파는 칸이에요.</p>
+
       <div class="two">
-        <label class="field"><span class="lb">날짜</span><input class="inp" type="date" id="jDate" value="${todayKey()}"></label>
-        <label class="field"><span class="lb">구분</span>
-          <select class="inp" id="jType"><option>매수</option><option>매도</option><option>리밸런싱</option></select>
+        <label class="field">
+          <span class="lb">총 투자금</span>
+          <div class="inpbox"><input id="lInvest" inputmode="numeric" autocomplete="off" value="${esc(fmtIn(S.money.investMan))}" aria-label="총 투자금 만원"><span class="unit">만원</span></div>
+        </label>
+        <label class="field">
+          <span class="lb">닥레 현재가</span>
+          <div class="inpbox"><input id="lPrice" inputmode="numeric" autocomplete="off" value="${esc(fmtIn(S.money.price))}" aria-label="닥레 현재가 원"><span class="unit">원</span></div>
         </label>
       </div>
-      <div class="three">
-        <label class="field"><span class="lb">가격</span><input class="inp num" id="jPrice" inputmode="numeric" placeholder="6,000"></label>
-        <label class="field"><span class="lb">수량</span><input class="inp num" id="jQty" inputmode="numeric" placeholder="100"></label>
-        <label class="field"><span class="lb">실현손익</span><input class="inp num" id="jPnl" inputmode="numeric" placeholder="선택"></label>
+
+      <div class="two" style="margin-top:16px">
+        <div>
+          <span class="lb">간격</span>
+          <div class="seg" id="stepSeg">
+            <button data-act="step" data-v="50" class="${+S.ladder.step===50?'on':''}">50원</button>
+            <button data-act="step" data-v="100" class="${+S.ladder.step===100?'on':''}">100원</button>
+          </div>
+        </div>
+        <div>
+          <span class="lb">칸 수</span>
+          <div class="stepper">
+            <button data-act="count" data-d="-5" aria-label="5칸 줄이기">−</button>
+            <span class="val"><span id="lCount">${S.ladder.count}</span><i>칸</i></span>
+            <button data-act="count" data-d="5" aria-label="5칸 늘리기">+</button>
+          </div>
+        </div>
       </div>
-      <label class="field"><span class="lb">메모</span><input class="inp" id="jMemo" placeholder="예: 8,000원 위 물량 손절 리밸런싱"></label>
-      <button class="btn block" style="margin-top:14px" data-act="addJ">기록 저장</button>
-    </div>
-  </section>
+      <p class="help">처음엔 50원, 익숙해지면 30~50원으로 좁혀 보세요.</p>
 
-  <section class="sec">
-    <div class="sec-h"><h2>내 기록 요약</h2><span class="tiny muted">${S.journal.length}건</span></div>
-    <div class="card">
-      <div class="grid2">
-        <div class="stat"><div class="l">보유 수량</div><div class="n num">${nf.format(buyQty-sellQty)}주</div></div>
-        <div class="stat"><div class="l">평균 매수단가</div><div class="n num">${avg?nf.format(Math.round(avg)):0}원</div></div>
-        <div class="stat"><div class="l">누적 매수</div><div class="n num">${eok(buyAmt)}원</div></div>
-        <div class="stat"><div class="l">누적 매도</div><div class="n num">${eok(sellAmt)}원</div></div>
+      <div class="divider"></div>
+      <div class="split">
+        <div class="metric blue"><div class="k">이 가격표를 다 쓰면</div><div class="v" id="lCost">—</div></div>
+        <div class="metric"><div class="k">모든 칸 한 바퀴</div><div class="v" id="lProfit">—</div></div>
       </div>
-      ${pnl?`<div class="li" style="margin-top:10px"><div class="k">적어 둔 실현손익 합</div><div class="v num" style="color:${pnl>0?'var(--green)':'var(--red)'}">${pnl>0?'+':''}${won(pnl)}원</div></div>`:''}
-      <div class="hint">평가손익은 계좌를 봐야 하고, 이 앱은 내가 적은 틱 정산만 쌓아요. 대구토박이도 “계좌의 매매 손실은 무시하고 엑셀로 정산”한다고 했어요.</div>
-    </div>
-  </section>
+      <p class="note" id="lSummary">투자금의 절반만 써요.</p>
+    </section>
 
-  <section class="sec">
-    <div class="sec-h"><h2>매매 일지</h2>
-      <button class="more" data-act="exportJ">JSON 내보내기</button>
-    </div>
-    <div class="card tight">
-      ${list.length?list.map(journalRow).join(''):`<div class="empty">아직 기록이 없어요.<br>매수·매도·리밸런싱을 남겨 보세요.</div>`}
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="card">
-      <div class="small muted" style="font-weight:800">백업·복원</div>
-      <div class="hint">기기를 바꾸거나 브라우저 캐시를 지우기 전에 내보내 두세요. 모든 데이터는 이 기기 안에만 있어요.</div>
-      <div class="row" style="gap:8px;margin-top:12px">
-        <button class="btn soft sm grow" data-act="exportAll">전체 백업</button>
-        <button class="btn ghost sm grow" data-act="importAll">불러오기</button>
+    <section class="card">
+      <div class="card-h"><h3>살 가격표</h3><span class="pill">칸을 누르면 주문 안내</span></div>
+      <div class="ladder-hint">가격이 <b>살 가격 이하</b>로 오면 사고, <b>팔 가격 이상</b>으로 오르면 팔아요. 줄을 누르면 나무 앱에 넣을 값이 나와요.</div>
+      <div class="lt">
+        <div class="lt-head">
+          <span>살 가격<br>(이하)</span>
+          <span>몇 주<br>(금액)</span>
+          <span>팔 가격<br>(이상)</span>
+          <span>성공 시<br>수익</span>
+        </div>
+        <div id="ladderRows"></div>
       </div>
-      <input type="file" id="fileIn" accept="application/json,.json" style="display:none">
-      <div class="hr"></div>
-      <button class="btn danger sm block" data-act="resetAll">모든 데이터 지우기</button>
-      <div class="tiny muted" style="margin-top:12px;text-align:center">변매 코치 v1.0.0 · 규칙 출처 대구토박이 블로그(2023-01-15 ~ 2026-12-02)</div>
+    </section>
+
+    <section class="card" id="rebCard"></section>
+  </div>`;
+}
+
+function rowHTML(r, i){
+  return `<button class="lt-row" data-act="order" data-i="${i}">
+    <span class="c1"><b>${won(r.price)}</b><i>원 이하</i></span>
+    <span class="c2"><b>${won(r.qty)}주</b><i>${man(r.amount)}원</i></span>
+    <span class="c3"><b>${won(r.sell)}</b><i>원 이상</i></span>
+    <span class="c4"><b>+${won(r.profit)}</b><i>원</i></span>
+  </button>`;
+}
+
+function renderLadder(){
+  const L = ladder();
+  const rowsEl = document.getElementById('ladderRows');
+  if (!rowsEl) return;
+  rowsEl.innerHTML = L.rows.length
+    ? L.rows.map(rowHTML).join('')
+    : `<div class="lt-empty">총 투자금과 현재가를 넣으면<br>살 가격표가 자동으로 만들어져요.</div>`;
+  document.getElementById('lCost').textContent = L.cost ? man(L.cost) + ' 원' : '—';
+  document.getElementById('lProfit').textContent = L.profitAll ? '+' + man(L.profitAll) + ' 원' : '—';
+  document.getElementById('lSummary').innerHTML = L.rows.length
+    ? `${L.rows.length}칸 · ${won(L.shares)}주 · 한 칸 +${won(L.rows[0].profit)}원 · 한 바퀴 +${man(L.profitAll)}원`
+    : '투자금의 절반과 현재가를 넣으면 계산돼요.';
+  document.getElementById('lCount').textContent = S.ladder.count;
+  renderReb();
+}
+
+/* ---------- 리밸런싱 계산기 ---------- */
+function rebResult(){
+  const earned = num(S.reb.earned);
+  const ratio = clamp(num(S.reb.ratio), 0, 100);
+  const avg = num(S.reb.avg);
+  const now = num(S.reb.now);
+  if (!(earned > 0) || !(avg > 0) || !(now > 0)) return null;
+  const budget = earned * ratio / 100;
+  if (avg > now){
+    const gap = avg - now;
+    let shares = Math.floor(budget / gap / 10) * 10;
+    if (shares < 1) shares = Math.floor(budget / gap);
+    const loss = shares * gap;
+    return { kind:'loss', earned, budget, shares, loss, avg, now, left: earned - loss };
+  }
+  const gain = now - avg;
+  let shares = Math.floor(budget / gain / 10) * 10;
+  if (shares < 1) shares = Math.floor(budget / gain);
+  return { kind:'gain', earned, budget, shares, gain, profit: shares * gain, avg, now };
+}
+
+function rebHTML(){
+  const r = rebResult();
+  return `
+    <div class="card-h"><h3>오른 날, 비싼 물량 털기</h3><span class="pill">리밸런싱</span></div>
+    <p class="sub">크게 오른 날, 번 돈의 일부를 손해로 주고 가장 비싸게 물린 물량을 정리해요. 변동성(음의 복리)을 줄이는 장치예요.</p>
+
+    <div class="two" style="margin-top:14px">
+      <label class="field" style="margin-top:0">
+        <span class="lb">오늘 사고팔아 번 돈</span>
+        <div class="inpbox"><input id="rebEarned" inputmode="numeric" autocomplete="off" value="${esc(fmtIn(S.reb.earned))}" placeholder="0" aria-label="오늘 번 돈"><span class="unit">원</span></div>
+      </label>
+      <label class="field" style="margin-top:0">
+        <span class="lb">감수할 비율</span>
+        <div class="seg">
+          ${[30,50,70].map(v=>`<button data-act="rebRatio" data-v="${v}" class="${+S.reb.ratio===v?'on':''}">${v}%</button>`).join('')}
+        </div>
+      </label>
     </div>
-  </section>`;
+
+    <div class="two" style="margin-top:14px">
+      <label class="field" style="margin-top:0">
+        <span class="lb">가장 비싸게 물린 평균가</span>
+        <div class="inpbox"><input id="rebAvg" inputmode="numeric" autocomplete="off" value="${esc(fmtIn(S.reb.avg))}" placeholder="예: 4,600" aria-label="가장 비싼 물량 평균가"><span class="unit">원</span></div>
+      </label>
+      <label class="field" style="margin-top:0">
+        <span class="lb">지금 가격</span>
+        <div class="inpbox"><input id="rebNow" inputmode="numeric" autocomplete="off" value="${esc(fmtIn(S.reb.now))}" placeholder="예: 4,000" aria-label="지금 가격"><span class="unit">원</span></div>
+      </label>
+    </div>
+
+    <div id="rebOut" style="margin-top:14px">${rebOutHTML()}</div>`;
 }
 
-/* ---------------- 라우팅 ---------------- */
-const V = { view:'home', sub:'diag' };
-const TITLES = { home:'홈', rules:'규칙', calc:'계산', journal:'일지' };
-
-function render(keepScroll){
-  const y = window.scrollY;
-  const main = document.getElementById('view');
-  if(V.view==='home') main.innerHTML = viewHome();
-  else if(V.view==='rules') main.innerHTML = viewRules();
-  else if(V.view==='calc') main.innerHTML = viewCalc(V.sub);
-  else main.innerHTML = viewJournal();
-
-  ['home','rules','calc','journal'].forEach(k=>{
-    const el = document.getElementById('tab-'+k);
-    if(el) el.classList.toggle('on', V.view===k);
-  });
-
-  const w = weights();
-  const chip = document.getElementById('headChip');
-  const txt = document.getElementById('headChipTxt');
-  if(w.has){
-    txt.textContent = `체감 ${pct(w.dogreX2,0)}`;
-    chip.className = 'chip ' + (w.dogreX2>50?'bad':w.dogreX2>40?'warn':'on');
-  }else{
-    txt.textContent = '비중 미입력';
-    chip.className = 'chip';
+function rebOutHTML(){
+  const r = rebResult();
+  if (!r){
+    return `<div class="note">번 돈과 평균가·지금 가격을 넣으면, 몇 주를 팔아야 하는지 문장으로 알려드려요.</div>`;
   }
-  if(keepScroll) window.scrollTo({top:y,behavior:'instant'});
-  else window.scrollTo({top:0,behavior:'instant'});
+  if (r.kind === 'loss'){
+    return `
+      <div class="warnbox mid" style="margin-top:0;font-size:13px">
+        오늘 <b>${won(r.earned)}원</b>을 벌었다면 → <b>${won(r.avg)}원</b>에 물린 물량 <b>${won(r.shares)}주</b>를
+        <b>${won(r.loss)}원 손해</b> 보는 선까지 미리 팔아 치우세요.
+      </div>
+      <div class="kv" style="margin-top:10px">
+        <div><span>팔 주식수</span><b>${won(r.shares)}주</b></div>
+        <div><span>감수하는 손해</span><b style="color:#A65B00">−${won(r.loss)}원</b></div>
+        <div><span>남는 틱수익</span><b style="color:var(--green)">+${won(r.left)}원</b></div>
+      </div>`;
+  }
+  return `
+    <div class="warnbox ok" style="margin-top:0;font-size:13px">
+      지금 가격이 평균가보다 높아서 <b>손해 없이</b> 팔 수 있어요.
+      <b>${won(r.avg)}원</b> 물량 <b>${won(r.shares)}주</b>를 팔면 <b>+${won(r.profit)}원</b>이 확정되고 물량이 줄어요.
+    </div>`;
 }
 
-function go(view, sub){
-  V.view = view;
-  if(sub) V.sub = sub;
-  render();
+function renderReb(){
+  const box = document.getElementById('rebCard');
+  if (!box) return;
+  if (!box.innerHTML.trim()) box.innerHTML = rebHTML();
+  const out = document.getElementById('rebOut');
+  if (out) out.innerHTML = rebOutHTML();
 }
 
-/* ---------------- 이벤트 ---------------- */
-document.addEventListener('click', (e)=>{
-  const t = e.target.closest('[data-act]');
-  if(!t) return;
-  const act = t.dataset.act;
+/* ---------- 따라하기 ---------- */
+function viewGuide(){
+  const L = ladder();
+  const r = L.rows[0] || { price: 4000, sell: 4050, qty: 100, profit: 5000 };
+  const p = won(r.price), s = won(r.sell), q = won(r.qty);
+  return `
+  <div class="page narrow">
+    <section class="card hero">
+      <div class="hero-tag">따라하기</div>
+      <h2>1분만 읽으면<br>오늘 바로 걸 수 있어요</h2>
+      <p>NH투자증권 나무/QV의 <b>시세포착 주문</b> 기준이에요. 사진 없이 순서대로만 따라 누르세요.</p>
+    </section>
 
-  if(act==='go'){ go(t.dataset.view, t.dataset.sub); return; }
+    <section class="card">
+      <div class="g-head"><h3>1. 원리 — 자판기 가게</h3></div>
+      <div class="story">
+        <div class="emo">🥤</div>
+        <p><b>5,000원</b>에 콜라를 사서 <b>5,050원</b>에 파는 가게를 한다고 생각해 보세요.<br>
+        50원 내리면 한 병 사고, 50원 오르면 한 병 팝니다. 하루에도 여러 번 오르내리면 50원씩 여러 번 벌어요.</p>
+      </div>
+      <ul class="dots">
+        <li>이게 <b>변매(변동성 매매)</b>예요. 이름만 어렵지 "정해진 간격으로 사고팔기"예요.</li>
+        <li>한 방향으로 계속 내리면 사기만 하니 손실이 쌓여요. 그래서 <b>절반만 쓰고</b>, 아래로 갈수록 조금씩 더 사는 <b>사다리</b>를 만들어요.</li>
+        <li>가격이 제자리에서 오르내릴수록 유리하고, 크게 한 방향으로 가면 불리해요.</li>
+      </ul>
+    </section>
 
-  if(act==='acc'){
-    const el = document.getElementById('acc-'+t.dataset.no);
-    el.classList.toggle('open');
-    return;
-  }
-  if(act==='sub'){ V.sub = t.dataset.sub; render(); return; }
+    <section class="card">
+      <div class="g-head"><h3>2. 2배 상품은 왜 녹을까</h3></div>
+      <p class="sub">닥레는 코스닥150 지수의 <b>하루 등락을 2배</b>로 따라가요. 오르내리기만 해도 원금이 조금씩 사라져요.</p>
+      <table class="cmp">
+        <tr><th>같은 가격 움직임</th><th>1배 상품</th><th>2배 상품(닥레)</th></tr>
+        <tr><td>10,000원에서 시작</td><td>10,000원</td><td>10,000원</td></tr>
+        <tr><td>지수 −10%</td><td>9,000원</td><td>8,000원</td></tr>
+        <tr><td>다시 +10%</td><td>9,900원</td><td class="down">9,600원</td></tr>
+      </table>
+      <p class="note">지수는 제자리로 돌아왔는데 2배 상품은 400원(4%)이 사라졌어요. 하루 10% 넘게 널뛰는 날이 반복되면 이 손실이 커져요. 그래서 <b>위아래로 오르내릴 때만</b> 변매가 유리해요.</p>
+    </section>
 
-  if(act==='check'){
-    const k = todayKey();
-    S.checks[k] = S.checks[k] || {};
-    S.checks[k][t.dataset.id] = !S.checks[k][t.dataset.id];
-    save(); render(); return;
-  }
-  if(act==='resetChecks'){
-    confirmSheet({title:'오늘 체크를 초기화할까요?', desc:'오늘 날짜의 체크만 지워져요.', ok:'초기화', danger:true, onOk:()=>{
-      delete S.checks[todayKey()]; save(); render(); toast('초기화했어요');
-    }});
-    return;
-  }
-  if(act==='mkt'){ S.market.change = t.dataset.v; save(); render(); return; }
+    <section class="card">
+      <div class="g-head"><h3>3. 나무 앱에 주문 걸기</h3><span class="pill blue">시세포착 주문</span></div>
+      <p class="sub">아래 숫자는 지금 내 주문표 첫 칸이에요. 가격만 바꿔서 그대로 따라 누르세요.</p>
 
-  if(act==='presetDiag'){
-    S.profile = { assets:'500000000', dogre:'125000000', safe:'150000000', cash:'225000000' };
-    save(); render(); toast('대구토박이 11-06 기준(25/30/45)을 넣었어요');
-    return;
-  }
+      <div class="blocktitle"><span class="n">1</span> 사기 — 매수감시</div>
+      <ol class="steps">
+        <li>나무 앱 → <b>메뉴</b> → <b>국내주식</b> → <b>시세포착 주문</b> <span class="val">(처음이면 이용신청 동의)</span></li>
+        <li>위쪽 <b>매수감시</b> 탭 → 아래 <b>+</b> 버튼</li>
+        <li><b>가격 기준</b> 선택</li>
+        <li>종목 <b>KODEX 코스닥150레버리지</b> 선택</li>
+        <li>목표가 <b class="val">${p}</b> 입력 → <b>다음</b></li>
+        <li>주문유형 <b>보통가(지정가)</b> · <b>0틱</b> · 수량 <b class="val">${q}</b>주 · 기간 <b>30일</b></li>
+        <li><b>저장</b> → <b>바로 실행</b> → 목록에 <b>감시</b> 표시 확인</li>
+      </ol>
 
-  if(act==='bandPreset1'){
-    S.band = { top:'15000', bottom:'4000', step:'200', step2:'100', pivot:'10000', tick:'1600000', power:'2.75' };
-    save(); render(); toast('대구토박이 7.5억 밴드(86틱)와 비슷한 설정이에요');
-    return;
-  }
-  if(act==='bandPreset2'){
-    S.band = { top:'10000', bottom:'3000', step:'100', step2:'100', pivot:'', tick:'1300000', power:'1.4' };
-    save(); render(); return;
-  }
-  if(act==='bandPreset3'){
-    S.band = { top:'3920', bottom:'1980', step:'50', step2:'50', pivot:'', tick:'350000', power:'1' };
-    save(); render(); return;
-  }
-  if(act==='bandPresetLow'){
-    S.band = { top:'7000', bottom:'4000', step:'100', step2:'100', pivot:'', tick:'700000', power:'1.2' };
-    save(); render(); return;
-  }
-  if(act==='dragSet'){ S.market.change = t.dataset.v; save(); render(); return; }
-  if(act==='rebRatio'){ S.reb.ratio = t.dataset.v; save(); render(); return; }
+      <div class="blocktitle sell"><span class="n">2</span> 팔기 — 매도감시</div>
+      <ol class="steps">
+        <li><b>매도감시</b> 탭 → 보유 종목에서 <b>KODEX 코스닥150레버리지</b> 선택 → <b>신규등록</b></li>
+        <li><b>가격 기준</b> 선택</li>
+        <li><b>이익실현</b> 체크 → 목표가 <b class="val">${s}</b> 입력 → <b>다음</b></li>
+        <li>주문유형 <b>보통가(지정가)</b> · <b>0틱</b> · 수량 <b class="val">${q}</b>주 · 기간 <b>30일</b></li>
+        <li><b>저장</b> → <b>바로 실행</b> → 목록에 <b>감시</b> 표시 확인</li>
+      </ol>
 
-  if(act==='addJ'){
-    const date = document.getElementById('jDate').value || todayKey();
-    const type = document.getElementById('jType').value;
-    const price = document.getElementById('jPrice').value;
-    const qty = document.getElementById('jQty').value;
-    const pnl = document.getElementById('jPnl').value;
-    const memo = document.getElementById('jMemo').value.trim();
-    if(!num(price) || !num(qty)){ toast('가격과 수량을 넣어 주세요'); return; }
-    S.journal.push({ id:'j'+Date.now(), date, type, price, qty, pnl, memo, ts:Date.now() });
-    save(); render(); toast('기록했어요');
-    return;
-  }
-  if(act==='delJ'){
-    const id = t.dataset.id;
-    confirmSheet({title:'이 기록을 지울까요?', desc:'지운 기록은 되돌릴 수 없어요.', ok:'지우기', danger:true, onOk:()=>{
-      S.journal = S.journal.filter(j=>j.id!==id); save(); render(); toast('지웠어요');
-    }});
-    return;
-  }
-  if(act==='exportJ'){
-    downloadJSON({journal:S.journal}, 'byeonmae-journal-'+todayKey());
-    return;
-  }
-  if(act==='exportAll'){
-    downloadJSON(S, 'byeonmae-coach-backup-'+todayKey());
-    return;
-  }
-  if(act==='importAll'){
-    document.getElementById('fileIn').click();
-    return;
-  }
-  if(act==='resetAll'){
-    confirmSheet({title:'모든 데이터를 지울까요?', desc:'자산·밴드·일지·체크가 이 기기에서 사라져요. 먼저 전체 백업을 권해요.', ok:'모두 지우기', danger:true, onOk:()=>{
-      localStorage.removeItem(KEY); S = structuredClone(DEFAULT); save(); render(); toast('지웠어요');
-    }});
-    return;
-  }
-  if(act==='close'){ closeSheet(); return; }
-});
+      <div class="blocktitle"><span class="n" style="background:var(--amber)">!</span> 꼭 알아두세요</div>
+      <ul class="tips">
+        <li>매수는 목표가 <b>이하</b>, 매도(이익실현)는 목표가 <b>이상</b>에서 발동해요. 부등호는 바꿀 수 없으니 가격을 정확히 넣으세요.</li>
+        <li>정규장 <b>09:00~15:20</b>에만 감시돼요. 동시호가 시간은 빠져요.</li>
+        <li>최대 <b>30일</b>이고, <b>한 번 발동하면 주문이 끝나요</b>. 체결되면 반대쪽 주문을 다시 걸어 주세요.</li>
+        <li>KRX 주문만 되고 <b>IRP 계좌에서는 안 돼요</b>. ETF 호가는 5원 단위라 ${s} 같은 가격도 넣을 수 있어요.</li>
+      </ul>
+    </section>
 
-document.addEventListener('input', (e)=>{
-  const id = e.target.id;
-  const v = e.target.value;
-  if(id==='mktChange'){ S.market.change = v; save(); softRender(); return; }
-  if(id==='pAssets'){ S.profile.assets = v; save(); softRender(); return; }
-  if(id==='pDogre'){ S.profile.dogre = v; save(); softRender(); return; }
-  if(id==='pSafe'){ S.profile.safe = v; save(); softRender(); return; }
-  if(id==='pCash'){ S.profile.cash = v; save(); softRender(); return; }
-  if(id==='bTop'){ S.band.top = v; save(); softRender(); return; }
-  if(id==='bBottom'){ S.band.bottom = v; save(); softRender(); return; }
-  if(id==='bStep'){ S.band.step = v; save(); softRender(); return; }
-  if(id==='bStep2'){ S.band.step2 = v; save(); softRender(); return; }
-  if(id==='bPivot'){ S.band.pivot = v; save(); softRender(); return; }
-  if(id==='bTick'){ S.band.tick = v; save(); softRender(); return; }
-  if(id==='bPower'){ S.band.power = v; save(); softRender(); return; }
-  if(id==='dragA'){ S.market.change = v; save(); softRender(); return; }
-  if(id==='refBase'){ S.refBase = v; save(); softRender(); return; }
-  if(id==='refLev'){ S.refLev = v; save(); softRender(); return; }
-  if(id==='curBase'){ S.curBase = v; save(); softRender(); return; }
-  if(id==='curLev'){ S.curLev = v; save(); softRender(); return; }
-  if(id==='simN'){ S.simN = v; save(); softRender(); return; }
-  if(id==='rTick'){ S.reb.tick = v; save(); softRender(); return; }
-  if(id==='rRatio'){ S.reb.ratio = v; save(); softRender(); return; }
-  if(id==='rAvg'){ S.reb.avg = v; save(); softRender(); return; }
-  if(id==='rNow'){ S.reb.now = v; save(); softRender(); return; }
-});
+    <section class="card">
+      <div class="g-head"><h3>4. 절대 안전장치 3가지</h3><span class="pill">대구토박이</span></div>
+      <div class="safe"><span class="no">1</span><div><h4>현금 50%는 꼭 남기기</h4><p>공포장이 아니면 현금 50% 이상. 밴드 총액은 총자산의 절반을 넘기지 않아요. 하단까지 다 채웠을 때 2배 체감이 100%가 되니까요.</p></div></div>
+      <div class="safe"><span class="no">2</span><div><h4>닥레 차트 말고 1배 지수로 고점 보기</h4><p>닥레 차트는 음의 복리로 왜곡돼요. <b>KODEX 코스닥150</b>(1배) 차트로 지금이 높은 자리인지 확인하세요.</p></div></div>
+      <div class="safe"><span class="no">3</span><div><h4>오른 날엔 번 돈의 절반까지 손해 보고 털기</h4><p>크게 오른 날 틱수익의 50%까지 손실을 감수하고 고점 물량을 팔아요. 안 팔고 버티면 다시 내릴 때 더 크게 녹아요.</p></div></div>
+    </section>
 
-/* 입력 중에는 화면 전체를 다시 그리지 않고 결과 카드만 새로 계산한다 */
-let softTimer=null;
-function softRender(){
-  clearTimeout(softTimer);
-  softTimer = setTimeout(()=>{
-    const active = document.activeElement;
-    const id = active? active.id : '';
-    const selStart = active && active.selectionStart;
-    render(true);
-    const again = document.getElementById(id);
-    if(again){
-      again.focus();
-      if(selStart!=null && again.setSelectionRange){
-        try{ again.setSelectionRange(selStart, selStart); }catch(e){}
-      }
-    }
-  }, 320);
+    <section class="card">
+      <div class="g-head"><h3>이 앱은 계산기예요</h3></div>
+      <p class="sub">종목 추천도, 매매 신호도, 수익 보장도 아니에요. 계산은 공개된 변매 규칙을 옮긴 것이고, 실제 판단과 주문은 본인 몫이에요. 처음엔 아주 작게 시작하세요.</p>
+      <p class="src" style="margin-top:12px">원문: 대구토박이 네이버 블로그 <a href="https://blog.naver.com/ansrudgh21" target="_blank" rel="noopener noreferrer">blog.naver.com/ansrudgh21</a> · 2023-01 ~ 2026-12 글 정리</p>
+    </section>
+  </div>`;
 }
 
-document.getElementById('modal').addEventListener('click', (e)=>{
-  if(e.target.id==='modal') closeSheet();
-});
+/* ---------- 기록 ---------- */
+function viewJournal(){
+  const rows = [...S.journal].sort((a,b) => (b.date||'').localeCompare(a.date||'') || ((b.ts||0)-(a.ts||0)));
+  const earned = rows.reduce((s,j)=>s+num(j.earned), 0);
+  const buys = rows.filter(j=>j.type==='매수');
+  const sells = rows.filter(j=>j.type!=='매수');
+  const buyQty = buys.reduce((s,j)=>s+num(j.qty),0);
+  const sellQty = sells.reduce((s,j)=>s+num(j.qty),0);
+  return `
+  <div class="page narrow">
+    <div class="grid2">
+      <section class="card">
+        <div class="card-h"><h3>오늘 한 거래 적기</h3><span class="pill">이 기기에만 저장</span></div>
+        <div class="jform">
+          <div class="two">
+            <label class="field">
+              <span class="lb">날짜</span>
+              <div class="inpbox" style="height:50px"><input id="jDate" type="date" value="${todayKey()}" style="font-size:14px;font-weight:800" aria-label="날짜"></div>
+            </label>
+            <div class="field">
+              <span class="lb">구분</span>
+              <div class="seg" id="jTypeSeg">
+                ${['매수','매도','털기'].map(t=>`<button data-act="jtype" data-v="${t}" class="${(S.jType||'매수')===t?'on':''}">${t}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="two">
+            <label class="field">
+              <span class="lb">가격</span>
+              <div class="inpbox" style="height:50px"><input id="jPrice" inputmode="numeric" autocomplete="off" placeholder="4,000" style="font-size:17px" aria-label="가격"><span class="unit">원</span></div>
+            </label>
+            <label class="field">
+              <span class="lb">주수</span>
+              <div class="inpbox" style="height:50px"><input id="jQty" inputmode="numeric" autocomplete="off" placeholder="100" style="font-size:17px" aria-label="주수"><span class="unit">주</span></div>
+            </label>
+          </div>
+          <label class="field">
+            <span class="lb">번 돈 <em style="font-style:normal;color:var(--ink3);font-weight:700">(매도·털기만)</em></span>
+            <div class="inpbox" style="height:50px"><input id="jEarned" inputmode="numeric" autocomplete="off" placeholder="예: 5,000" style="font-size:17px" aria-label="번 돈"><span class="unit">원</span></div>
+          </label>
+          <label class="field">
+            <span class="lb">메모</span>
+            <div class="inpbox" style="height:50px"><input id="jMemo" autocomplete="off" placeholder="예: 4,000원 칸 매수" style="font-size:14px;font-weight:700" aria-label="메모"></div>
+          </label>
+          <button class="btn primary block" data-act="addJ">기록에 추가</button>
+        </div>
+      </section>
 
-document.addEventListener('change', (e)=>{
-  if(e.target.id==='fileIn'){
-    const f = e.target.files[0];
-    if(!f) return;
-    const r = new FileReader();
-    r.onload = ()=>{
-      try{
-        const o = JSON.parse(r.result);
-        confirmSheet({title:'이 백업으로 덮어쓸까요?', desc:'지금 기기의 기록이 백업 내용으로 바뀌어요.', ok:'덮어쓰기', onOk:()=>{
-          if(o.journal && !o.profile) S.journal = o.journal;
-          else S = Object.assign(structuredClone(DEFAULT), o);
-          save(); render(); toast('불러왔어요');
-        }});
-      }catch(err){ toast('JSON 파일을 읽을 수 없어요'); }
-    };
-    r.readAsText(f);
-    e.target.value = '';
+      <section class="card">
+        <div class="card-h"><h3>내 기록</h3><span class="count">${rows.length}건</span></div>
+        <div class="split">
+          <div class="metric blue"><div class="k">번 돈 합계</div><div class="v">${earned ? '+' + man(earned) + ' 원' : '0 원'}</div></div>
+          <div class="metric"><div class="k">산 주식 / 판 주식</div><div class="v" style="font-size:17px">${man(buyQty)}주 / ${man(sellQty)}주</div></div>
+        </div>
+        <p class="note">입력한 내용은 이 기기의 저장 공간에만 남아요. 서버로 보내지 않아요.</p>
+        <div class="two" style="margin-top:12px">
+          <button class="btn line sm" data-act="backup">JSON 백업</button>
+          <button class="btn line sm" data-act="import">불러오기</button>
+        </div>
+        <button class="btn danger sm block" data-act="reset" style="margin-top:8px">전부 지우기</button>
+        <input type="file" id="fileIn" accept="application/json,.json" style="display:none">
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-h"><h3>거래 일지</h3></div>
+      <div id="jList"></div>
+    </section>
+  </div>`;
+}
+
+function jListHTML(){
+  const rows = [...S.journal].sort((a,b) => (b.date||'').localeCompare(a.date||'') || ((b.ts||0)-(a.ts||0)));
+  if (!rows.length){
+    return `<div class="empty">아직 기록이 없어요.<br>거래할 때마다 한 줄씩 남겨 보세요.</div>`;
   }
-});
+  return rows.map(j => {
+    const cls = j.type === '매수' ? 'buy' : j.type === '매도' ? 'sell' : 'trim';
+    const e = num(j.earned);
+    return `<div class="jitem">
+      <span class="jtag ${cls}">${esc(j.type)}</span>
+      <div class="jmain">
+        <div class="t">${won(num(j.price))}원 · ${won(num(j.qty))}주</div>
+        <div class="s">${esc(j.date || '')}${j.memo ? ' · ' + esc(j.memo) : ''}</div>
+      </div>
+      <div class="jmoney">${e ? (e>0?'+':'') + won(e) + '원' : '—'}<small>${e ? '번 돈' : ''}</small></div>
+      <button class="jdel" data-act="delJ" data-id="${esc(j.id)}" aria-label="삭제">✕</button>
+    </div>`;
+  }).join('');
+}
 
-function downloadJSON(obj, name){
-  const blob = new Blob([JSON.stringify(obj, null, 2)], {type:'application/json'});
+/* ---------- 주문 안내 시트 ---------- */
+function openOrder(i){
+  const L = ladder();
+  const r = L.rows[i] || L.rows[0];
+  if (!r){ toast('먼저 투자금과 현재가를 넣어 주세요'); return; }
+  const p = won(r.price), s = won(r.sell), q = won(r.qty);
+  sheet(`
+    <div class="sheet-h">
+      <div><h3>${p}원 칸 주문</h3><p class="sub">한 칸 성공하면 <b>+${won(r.profit)}원</b> · ${man(r.amount)}원어치</p></div>
+      <button class="x" data-act="close" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="kv">
+      <div><span>살 때</span><b>${p}원 이하 · ${q}주</b></div>
+      <div><span>팔 때</span><b style="color:var(--blue-d)">${s}원 이상 · ${q}주</b></div>
+    </div>
+
+    <div class="blocktitle"><span class="n">1</span> 사기 — 나무 앱 <b style="margin-left:2px">매수감시</b></div>
+    <ol class="steps">
+      <li>나무 앱 → <b>메뉴</b> → <b>국내주식</b> → <b>시세포착 주문</b> (처음이면 이용신청 동의)</li>
+      <li><b>매수감시</b> 탭 → <b>+</b> 버튼</li>
+      <li><b>가격 기준</b> 선택 → 종목 <b>${STOCK}</b></li>
+      <li>목표가 <b class="val">${p}</b> → <b>다음</b></li>
+      <li><b>보통가(지정가)</b> · <b>0틱</b> · <b class="val">${q}</b>주 · <b>30일</b></li>
+      <li><b>저장</b> → <b>바로 실행</b> → <b>감시</b> 표시 확인</li>
+    </ol>
+
+    <div class="blocktitle sell"><span class="n">2</span> 팔기 — 나무 앱 <b style="margin-left:2px">매도감시</b></div>
+    <ol class="steps">
+      <li><b>매도감시</b> 탭 → 보유 종목에서 <b>${STOCK}</b> 선택 → <b>신규등록</b></li>
+      <li><b>가격 기준</b> 선택 → <b>이익실현</b> 체크</li>
+      <li>목표가 <b class="val">${s}</b> → <b>다음</b></li>
+      <li><b>보통가(지정가)</b> · <b>0틱</b> · <b class="val">${q}</b>주 · <b>30일</b></li>
+      <li><b>저장</b> → <b>바로 실행</b> → <b>감시</b> 표시 확인</li>
+    </ol>
+
+    <ul class="tips">
+      <li>매수는 목표가 <b>이하</b>, 매도는 <b>이상</b>에서 발동해요. 부등호는 못 바꾸니 가격을 정확히 넣으세요.</li>
+      <li>정규장(09:00~15:20)에만 감시되고, 한 번 발동하면 끝나요. 체결되면 반대 주문을 다시 걸어요.</li>
+      <li>IRP 계좌에서는 안 되고, ETF 호가는 5원 단위예요.</li>
+    </ul>
+
+    <button class="btn primary block" data-act="close">확인했어요</button>
+  `);
+}
+
+/* ---------- 기록 동작 ---------- */
+function addJournal(){
+  const date = document.getElementById('jDate').value || todayKey();
+  const type = S.jType || '매수';
+  const price = num(document.getElementById('jPrice').value);
+  const qty = num(document.getElementById('jQty').value);
+  const earned = num(document.getElementById('jEarned').value);
+  const memo = document.getElementById('jMemo').value.trim();
+  if (!(price > 0) || !(qty > 0)){ toast('가격과 주수를 넣어 주세요'); return; }
+  S.journal.push({ id: uid(), date, type, price: String(price), qty: String(qty), earned: String(earned), memo, ts: Date.now() });
+  save();
+  route();
+  toast('기록에 추가했어요');
+}
+
+function delJournal(id){
+  const j = S.journal.find(x => x.id === id);
+  if (!j) return;
+  sheet(`
+    <h3>기록을 지울까요?</h3>
+    <p class="sub">${esc(j.date)} · ${esc(j.type)} ${won(num(j.price))}원 ${won(num(j.qty))}주</p>
+    <div class="two" style="margin-top:18px">
+      <button class="btn ghost" data-act="close">취소</button>
+      <button class="btn danger" id="delOk">지우기</button>
+    </div>`);
+  document.getElementById('delOk').onclick = () => {
+    S.journal = S.journal.filter(x => x.id !== id);
+    save(); closeSheet(); route(); toast('지웠어요');
+  };
+}
+
+function backup(){
+  const data = { app: 'byeonmae-coach', v: 2, exportedAt: new Date().toISOString(), data: S };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = name + '.json';
+  a.download = 'byeonmae-coach-' + todayKey() + '.json';
   document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
-  toast('JSON으로 내보냈어요');
+  setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+  toast('백업 파일을 내려받았어요');
 }
 
-/* 시작 */
-render();
-if('serviceWorker' in navigator){
-  window.addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+function importFile(file){
+  const fr = new FileReader();
+  fr.onload = () => {
+    try{
+      const o = JSON.parse(fr.result);
+      const d = o.data || o;
+      if (!d || !Array.isArray(d.journal)) throw new Error('no journal');
+      S = merge(DEFAULT, d);
+      save(); route(); toast('불러왔어요');
+    }catch(e){ toast('백업 파일을 읽을 수 없어요'); }
+  };
+  fr.readAsText(file);
 }
+
+function resetAll(){
+  sheet(`
+    <h3>전부 지울까요?</h3>
+    <p class="sub">입력한 돈·사다리 설정·기록이 모두 사라져요. 되돌릴 수 없어요.</p>
+    <div class="two" style="margin-top:18px">
+      <button class="btn ghost" data-act="close">취소</button>
+      <button class="btn danger" id="resetOk">전부 지우기</button>
+    </div>`);
+  document.getElementById('resetOk').onclick = () => {
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    S = structuredClone(DEFAULT);
+    closeSheet(); route(); toast('처음 상태로 돌아왔어요');
+  };
+}
+
+/* ---------- 라우팅 ---------- */
+let current = 'home';
+function route(){
+  const h = (location.hash || '').replace('#','');
+  const v = ['home','ladder','guide','journal'].includes(h) ? h : 'home';
+  current = v;
+  document.getElementById('view').innerHTML =
+    v === 'home' ? viewHome() :
+    v === 'ladder' ? viewLadder() :
+    v === 'guide' ? viewGuide() : viewJournal();
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  if (v === 'home') refreshHome();
+  if (v === 'ladder'){ renderLadder(); }
+  if (v === 'journal') document.getElementById('jList').innerHTML = jListHTML();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'go'){ location.hash = el.dataset.view; return; }
+  if (act === 'close'){ closeSheet(); return; }
+  if (act === 'step'){
+    S.ladder.step = +el.dataset.v; save();
+    document.querySelectorAll('#stepSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.ladder.step));
+    renderLadder(); return;
+  }
+  if (act === 'count'){
+    S.ladder.count = clamp((+S.ladder.count || 20) + (+el.dataset.d), 5, 60); save();
+    renderLadder(); return;
+  }
+  if (act === 'check'){
+    const k = todayKey();
+    S.checks[k] = S.checks[k] || {};
+    S.checks[k][el.dataset.id] = !S.checks[k][el.dataset.id];
+    el.classList.toggle('on', !!S.checks[k][el.dataset.id]);
+    document.getElementById('chkCount').textContent = CHECKS.filter(x => S.checks[k][x.id]).length + '/3';
+    save(); return;
+  }
+  if (act === 'order'){ openOrder(+el.dataset.i || 0); return; }
+  if (act === 'jtype'){
+    S.jType = el.dataset.v;
+    document.querySelectorAll('#jTypeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.jType));
+    return;
+  }
+  if (act === 'addJ'){ addJournal(); return; }
+  if (act === 'delJ'){ delJournal(el.dataset.id); return; }
+  if (act === 'backup'){ backup(); return; }
+  if (act === 'import'){ document.getElementById('fileIn').click(); return; }
+  if (act === 'reset'){ resetAll(); return; }
+  if (act === 'rebRatio'){
+    S.reb.ratio = el.dataset.v; save();
+    document.querySelectorAll('[data-act="rebRatio"]').forEach(b => b.classList.toggle('on', b.dataset.v === S.reb.ratio));
+    renderReb(); return;
+  }
+});
+
+document.addEventListener('input', (e) => {
+  const id = e.target.id;
+  if (!id) return;
+  const moneyMap = { investMan:'investMan', lInvest:'investMan', price:'price', lPrice:'price', cashPct:'cashPct' };
+  if (moneyMap[id]){
+    S.money[moneyMap[id]] = e.target.value;
+    save();
+    if (document.getElementById('budgetBig')) refreshHome();
+    if (document.getElementById('ladderRows')) renderLadder();
+    return;
+  }
+  const rebMap = { rebEarned:'earned', rebAvg:'avg', rebNow:'now' };
+  if (rebMap[id]){ S.reb[rebMap[id]] = e.target.value; save(); renderReb(); }
+});
+
+document.addEventListener('focusout', (e) => {
+  const id = e.target.id;
+  const numeric = ['investMan','lInvest','price','lPrice','jPrice','jQty','jEarned','rebEarned','rebAvg','rebNow'];
+  if (!numeric.includes(id)) return;
+  const raw = String(e.target.value || '').trim();
+  if (raw === ''){ e.target.value = ''; return; }
+  e.target.value = nf.format(num(raw));
+});
+
+document.getElementById('modal').addEventListener('click', (e) => {
+  if (e.target.id === 'modal') closeSheet();
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'fileIn' && e.target.files && e.target.files[0]) importFile(e.target.files[0]);
+});
+window.addEventListener('hashchange', route);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+/* ---------- 시작 ---------- */
+(function init(){
+  const d = new Date();
+  const days = ['일','월','화','수','목','금','토'];
+  document.getElementById('todayLabel').textContent =
+    (d.getMonth()+1) + '월 ' + d.getDate() + '일 ' + days[d.getDay()] + '요일';
+  if (!location.hash) location.hash = 'home';
+  route();
+  if ('serviceWorker' in navigator){
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  }
+})();
 </script>
 </body>
 </html>

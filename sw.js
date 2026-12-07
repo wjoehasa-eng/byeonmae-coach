@@ -1,5 +1,5 @@
 /* 변매 코치 service worker — 앱 껍데기만 캐시하고 데이터는 건드리지 않는다 */
-const CACHE = 'byeonmae-coach-v2';
+const CACHE = 'byeonmae-coach-v3';
 const ASSETS = [
   './',
   './index.html',
