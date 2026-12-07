@@ -429,8 +429,9 @@ function buildLadder({top, bottom, step, step2, pivot, tick, power}){
   while(price>=bottom-0.0001 && guard<800){
     const ratio = Math.pow(top/price, power);
     let qty = Math.max(10, Math.round((tick/top)*ratio/10)*10);
-    const s = (pivotN>0 && price>pivotN) ? step : (pivotN>0 ? stepBelow : step);
-    rows.push({price:Math.round(price), qty, step:s});
+    const s = (pivotN>0 && price>pivotN) ? step : (pivotN>0 ? stepBelow : step); // 다음 칸까지 내려가는 간격
+    const sell = (pivotN>0 && price<pivotN) ? stepBelow : step;                   // 그 칸의 매도 간격(위쪽 칸은 위 간격)
+    rows.push({price:Math.round(price), qty, step:s, sell});
     price -= s; guard++;
   }
   return rows;
@@ -881,7 +882,7 @@ function calcBand(){
     <div class="scroll" style="margin-top:10px">
       <table class="tbl">
         <tr><th>기준가</th><th>주식수</th><th>매수금액</th><th>매도기준</th></tr>
-        ${rows.map(r=>`<tr><td class="num">${nf.format(r.price)}</td><td class="num">${nf.format(r.qty)}</td><td class="num">${eok(r.price*r.qty)}</td><td class="num">${nf.format(r.price+(r.step||num(b.step)))}</td></tr>`).join('')}
+        ${rows.map(r=>`<tr><td class="num">${nf.format(r.price)}</td><td class="num">${nf.format(r.qty)}</td><td class="num">${eok(r.price*r.qty)}</td><td class="num">${nf.format(r.price+(r.sell||num(b.step)))}</td></tr>`).join('')}
       </table>
     </div>
   </div>`;
