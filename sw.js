@@ -1,5 +1,5 @@
 /* 변매 코치 service worker — 앱 껍데기만 캐시하고 데이터는 건드리지 않는다 */
-const CACHE = 'byeonmae-coach-v1';
+const CACHE = 'byeonmae-coach-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,18 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // 폰트 CDN 등은 네트워크 그대로
+
+  // 화면(HTML)은 온라인일 때 네트워크 우선 — 고친 내용이 바로 반영되고, 오프라인이면 캐시로 연다
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        return res;
+      }).catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
 
   e.respondWith(
     caches.match(req).then((hit) => {
