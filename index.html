@@ -289,7 +289,7 @@ h1,h2,h3,p{margin:0}
 </nav>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 'use strict';
@@ -448,7 +448,7 @@ function toast(msg){
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(()=>t.classList.remove('show'), 2200);
+  toast._t = setTimeout(()=>{ t.classList.remove('show'); t.textContent = ''; }, 2200);
 }
 function sheet(html){
   document.getElementById('sheet').innerHTML = html;
@@ -457,6 +457,7 @@ function sheet(html){
 }
 function closeSheet(){
   document.getElementById('modal').classList.remove('show');
+  document.getElementById('sheet').innerHTML = '';
   document.body.style.overflow = '';
 }
 function fmtIn(v){ return String(v ?? '').trim() === '' ? '' : nf.format(num(v)); }
@@ -834,6 +835,7 @@ function viewJournal(){
   const sells = rows.filter(j=>j.type!=='매수');
   const buyQty = buys.reduce((s,j)=>s+num(j.qty),0);
   const sellQty = sells.reduce((s,j)=>s+num(j.qty),0);
+  const earnedLabel = earned > 0 ? '+' + man(earned) + ' 원' : earned < 0 ? '−' + man(Math.abs(earned)) + ' 원' : '0 원';
   return `
   <div class="page narrow">
     <div class="grid2">
@@ -877,7 +879,7 @@ function viewJournal(){
       <section class="card">
         <div class="card-h"><h3>내 기록</h3><span class="count">${rows.length}건</span></div>
         <div class="split">
-          <div class="metric blue"><div class="k">번 돈 합계</div><div class="v">${earned ? '+' + man(earned) + ' 원' : '0 원'}</div></div>
+          <div class="metric blue"><div class="k">번 돈 합계</div><div class="v">${earnedLabel}</div></div>
           <div class="metric"><div class="k">산 주식 / 판 주식</div><div class="v" style="font-size:17px">${man(buyQty)}주 / ${man(sellQty)}주</div></div>
         </div>
         <p class="note">입력한 내용은 이 기기의 저장 공간에만 남아요. 서버로 보내지 않아요.</p>
